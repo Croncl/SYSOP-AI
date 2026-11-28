@@ -18,9 +18,145 @@ Resumo dos passos:
 | 7 | placa | `lab/coleta.sh` e enviar o pacote | 5 min |
 | 8 | placa + atacante | **restaurar** | 5 min |
 
+## 0. Modo placa única: só a placa, sem segunda máquina (roteiro completo)
+
+Use este roteiro quando você só tem acesso à placa (por exemplo, pelo RustDesk). As seções 1 a 9 mais abaixo são o modo com duas máquinas; aqui está tudo o que é preciso, na ordem.
+
+O "atacante" é um **namespace de rede** dentro da própria placa (`lab/netns.sh`):
+- a placa fica em `10.99.0.1` e o atacante em `10.99.0.11`, `.12` e `.13`, ligados por um par `veth`;
+- o tráfego entra por uma interface de verdade, então UFW, sshd e fail2ban se comportam como numa rede real, e um ban bloqueia de fato aquele IP;
+- limitação para o artigo: atacante e alvo dividem a mesma CPU.
+
+Todos os comandos rodam na placa, como `opad`, em `/home/projetos/SYSOP-AI`. **Use o `tmux`** (`tmux new -s lab`; para voltar, `tmux attach -t lab`): se o RustDesk cair, o ataque continua. Tempo total: cerca de 2 h, mais as rodadas de O2 durante a noite.
+
+### 0.1 Diagnóstico (só leitura, 5 min)
+
+```bash
+cd /home/projetos/SYSOP-AI
+git log --oneline -3; git status --short | head
+ls ab_harness/results/ 2>/dev/null; ls -d lab-* u3-placa-* 2>/dev/null       # o O2 já rodou? há coletas antigas?
+journalctl --list-boots | tail -3; ls -d /var/log/journal 2>/dev/null || echo "journal VOLÁTIL"
+systemctl status sysopai-collector sysopai-agent.timer --no-pager | grep -E 'Loaded|Active'
+podman ps -a --format '{{.Names}} {{.Status}}'
+sudo ufw status verbose | head -12
+uptime; cat /sys/class/thermal/thermal_zone*/temp; last -x | head -5          # por que reiniciou em 26/11?
+sudo ip link add vteste type veth peer name vteste2 && sudo ip link del vteste && echo "veth OK"
+```
+
+Mande a saída para o grupo. Se aparecer `veth OK`, siga com o namespace. Se não, siga com o plano B (seção 0.6).
+
+### 0.2 Salvar o que restou da rodada de 26/11
+
+O journal daquela rodada se perdeu, mas o banco ainda guarda os incidentes e o ban #12, que foi aprovado e verificado:
+
+```bash
+SO_BANCOS=1 bash lab/coleta.sh          # gera lab-bancos-AAAAMMDD-HHMM.tar.gz
+```
+
+### 0.3 Journal persistente (uma vez; resolve as falhas F6 e F7)
+
+```bash
+sudo mkdir -p /var/log/journal
+sudo systemd-tmpfiles --create --prefix /var/log/journal
+sudo systemctl restart systemd-journald
+journalctl --disk-usage                  # deve citar /var/log/journal
+```
+
+### 0.4 Código atualizado, unidades e conferência do ban sob o systemd (resolve F2 e F5)
+
+```bash
+git fetch --all --tags && git checkout main && git pull            # com o PR das correções do laboratório já aceito
+source venv/bin/activate && python -m pytest -q | tail -1          # tudo passando
+sudo cp deploy/systemd/sysopai-collector.service deploy/systemd/sysopai-agent.service deploy/systemd/sysopai-agent.timer /etc/systemd/system/
+cat /etc/systemd/system/sysopai-agent.service.d/*.conf 2>/dev/null   # drop-in de 26/11: confira que só tem NoNewPrivileges=no
+sudo rm -r /etc/systemd/system/sysopai-agent.service.d 2>/dev/null  # e apague: não resolveu, e a unidade nova dispensa
+sudo systemctl daemon-reload
+sudo systemctl enable --now sysopai-collector.service && sudo systemctl restart sysopai-collector.service
+sudo systemctl stop sysopai-agent.timer                             # o agente só roda à mão, no passo 0.8
+# o sudo do ban funciona com as MESMAS restrições da unidade nova? (em 26/11 dava "no new privileges")
+sudo systemd-run --wait --pipe -p User=sysop -p ProtectSystem=full -p ProtectHome=read-only \
+  -p PrivateTmp=true -p ProtectControlGroups=true sudo -n fail2ban-client get sshd banip
+```
+
+A última linha tem de listar os IPs banidos, mesmo que a lista esteja vazia, **sem** "no new privileges". Ferramentas que faltarem: `sudo apt install nmap tmux`.
+
+### 0.5 fail2ban temporário (resolve F1)
+
+```bash
+sudo fail2ban-client get sshd maxretry                              # anote o valor de antes
+sudo cp lab/fail2ban-lab.local /etc/fail2ban/jail.d/zz-sysopai-lab.local
+sudo fail2ban-client -d >/dev/null && echo "config OK"              # confere ANTES de recarregar
+sudo fail2ban-client reload
+sudo fail2ban-client status | grep -i 'jail list'                   # sshd e sshd-sombra
+sudo fail2ban-client get sshd maxretry                              # 1000
+```
+
+Se o `-d` acusar erro, **não recarregue**. Apague o arquivo (`sudo rm /etc/fail2ban/jail.d/zz-sysopai-lab.local`) e avise o grupo. Nesse caso, a comparação com o fail2ban fica com a simulação no PC.
+
+### 0.6 Atacante dentro da placa
+
+```bash
+bash lab/netns.sh up        # imprime "pronto: ... 10.99.0.1:22 acessível"
+```
+
+O script abre uma regra temporária no UFW para a porta 22 na `veth-placa`, se precisar, e o `down` a remove.
+
+**Plano B (sem veth):** `MODO=lo bash lab/netns.sh up`. Depois, no passo 0.7, use `ALVO=10.99.0.1 IFACE=lo IPS="10.99.0.11 10.99.0.12 10.99.0.13" SO_EPISODIOS="L1 L2 L3 L4 L8"`. Pelo loopback só a força bruta SSH é avaliável.
+
+### 0.7 Ataques (≈ 45 min, dentro do tmux)
+
+```bash
+NETNS=atk DRY=1 bash lab/ataque.sh       # ensaio sem tráfego
+NETNS=atk bash lab/ataque.sh             # para valer; pede a senha do sudo UMA vez no começo
+```
+
+Enquanto roda, não reinicie a placa e não faça logins com erro por outros caminhos. O gabarito fica em `lab-AAAAMMDD-HHMM/gabarito.csv`.
+
+### 0.8 Ponta a ponta: aprovar, banir e conferir (≈ 20 min)
+
+```bash
+sudo systemctl start sysopai-agent.service          # analisa até 3 incidentes (~1 min cada); repita até não sobrar nenhum
+journalctl -u sysopai-agent.service -n 15 --no-pager
+venv/bin/python sysopai/cli.py pending              # bans propostos
+venv/bin/python sysopai/cli.py approve <ID>         # SÓ o ban de 10.99.0.11 (confira o IP antes do "s")
+sudo systemctl start sysopai-agent.service          # executa o aprovado e verifica (Reflect), agora pela unidade
+sudo fail2ban-client get sshd banip                 # tem de conter 10.99.0.11
+sudo ip netns exec atk ssh -b 10.99.0.11 -o BatchMode=yes -o ConnectTimeout=5 teste@10.99.0.1 true   # deve dar timeout/refused
+sudo ip netns exec atk ssh -b 10.99.0.12 -o BatchMode=yes -o ConnectTimeout=5 teste@10.99.0.1 true   # deve dar "Permission denied"
+sudo fail2ban-client set sshd unbanip 10.99.0.11    # desfaz
+```
+
+### 0.9 Coleta IMEDIATA e restauração
+
+```bash
+bash lab/coleta.sh lab-*/gabarito.csv               # para com erro se o journal vier vazio
+sudo rm /etc/fail2ban/jail.d/zz-sysopai-lab.local && sudo fail2ban-client reload
+sudo fail2ban-client get sshd maxretry               # voltou ao valor anotado em 0.5
+bash lab/netns.sh down
+```
+
+### 0.10 O2: latência e memória (≈ 4 h, pode ficar durante a noite)
+
+Só **depois** do laboratório, nunca ao mesmo tempo:
+
+```bash
+tmux new -s o2
+nohup bash ab_harness/run_u3_placa.sh > ab_harness/u3_placa.log 2>&1 &
+```
+
+O roteiro detalhado está em [`RUNBOOK_PLACA.md`](RUNBOOK_PLACA.md).
+
+### 0.11 Enviar para o PC
+
+Pela transferência de arquivos do RustDesk, mande os pacotes da pasta `/home/projetos/SYSOP-AI`:
+- `lab-bancos-*.tar.gz`;
+- `lab-coleta-*.tar.gz`;
+- `u3-placa-*.tar.gz`;
+- os `.sha256` de cada um.
+
 ## 1. O que é preciso
 
-- **Placa:** com o código na tag `artigo-u3-rodadas` (`git checkout artigo-u3-rodadas`).
+- **Placa:** com o código da `main` atualizada (`git checkout main && git pull`), que já traz as correções do laboratório de 26/11.
 - **Máquina atacante na mesma LAN da placa:** um notebook com Linux e `sudo`.
   - Ferramentas: `ssh`, `nmap` e, se a placa aceitar senha, `sshpass`.
   - Debian/Ubuntu: `sudo apt install nmap sshpass`. Fedora: `sudo dnf install nmap sshpass`.
