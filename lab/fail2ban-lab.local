@@ -9,10 +9,13 @@
 [sshd]
 maxretry = 1000
 
+# backend e logpath iguais aos do jail [sshd] da placa (variáveis do paths-*.conf do Debian). Fixar
+# "backend = systemd" derrubou o fail2ban em 26/11 porque faltava o python3-systemd (falha F1).
 [sshd-sombra]
 enabled  = true
 filter   = sshd
-backend  = systemd
+backend  = %(sshd_backend)s
+logpath  = %(sshd_log)s
 port     = ssh
 maxretry = 5
 findtime = 10m
