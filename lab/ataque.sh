@@ -10,7 +10,15 @@
 # Grava em $OUT: gabarito.csv (início e fim de cada episódio, em epoch), relogio.txt, saídas do nmap e um log.
 # Episódios: L1 SSH rápido, L2 SSH no limiar, L3 SSH abaixo do limiar, L4 benigno, L5/L6 varredura 100 e 1000
 # portas, L7 varredura de 9 portas, L8 SSH lento (90 s), L9 senha errada (só com SENHA_SSH=1). ≈ 45 min.
+#
+# Modo PLACA ÚNICA (sem segunda máquina na LAN): primeiro `bash lab/netns.sh up`, depois
+#   NETNS=atk bash lab/ataque.sh
+# Os comandos rodam dentro do namespace 'atk'; ALVO, IFACE e IPS já têm o padrão (10.99.0.1, veth-atk, .11 .12 .13).
 set -euo pipefail
+NETNS=${NETNS:-}
+if [ -n "$NETNS" ]; then
+  ALVO=${ALVO:-10.99.0.1}; IFACE=${IFACE:-veth-atk}; IPS=${IPS:-10.99.0.11 10.99.0.12 10.99.0.13}
+fi
 : "${ALVO:?defina ALVO (IP da placa)}" "${IFACE:?defina IFACE (interface desta máquina na LAN)}" "${IPS:?defina IPS}"
 read -r A B C <<<"$IPS"
 [ -n "${C:-}" ] || { echo "IPS precisa de três endereços"; exit 1; }
@@ -33,24 +41,50 @@ if [ "${DRY:-0}" = 1 ]; then   # ensaio: nada sai da máquina; só confere o flu
   ip() { [ "${1:-}" = -o ] && echo "$A $B $C" || :; }
   log "DRY=1: ensaio sem tráfego"
 fi
-for t in ssh nmap; do type $t >/dev/null 2>&1 || { echo "falta $t"; exit 1; }; done
+for t in ssh nmap; do type $t >/dev/null 2>&1 || { echo "falta $t (Debian: sudo apt install nmap)"; exit 1; }; done
+EU=$(id -un)
+if [ -n "$NETNS" ]; then   # xs: comando de usuário; xr: comando de root; os dois dentro do namespace
+  xs() { sudo ip netns exec "$NETNS" sudo -u "$EU" "$@"; }; xr() { sudo ip netns exec "$NETNS" "$@"; }
+else
+  xs() { "$@"; }; xr() { sudo "$@"; }
+fi
+
+# sudo com credencial em cache durante todo o ataque: em 26/11 o 'sudo nmap' parou pedindo senha e o início do
+# episódio ficou gravado antes da varredura (falha F3)
+KEEP=""
+if [ "${DRY:-0}" != 1 ]; then
+  sudo -v
+  while sleep 50; do sudo -n -v 2>/dev/null || exit; done &
+  KEEP=$!
+fi
 if [ "$SENHA_SSH" = 1 ]; then type sshpass >/dev/null 2>&1 || { echo "SENHA_SSH=1 pede sshpass"; exit 1; }; fi
 
 # ------------------------------------------------------------------ IPs extras (removidos ao sair)
 ADDED=()
-cleanup() { for ip in "${ADDED[@]}"; do sudo ip addr del "$ip/24" dev "$IFACE" 2>/dev/null || true; done; }
+cleanup() { for ip in "${ADDED[@]}"; do sudo ip addr del "$ip/24" dev "$IFACE" 2>/dev/null || true; done
+  [ -n "$KEEP" ] && kill "$KEEP" 2>/dev/null || true; }
 trap cleanup EXIT
-for ip in $A $B $C; do
-  if ! ip -o addr show dev "$IFACE" | grep -qw "$ip"; then
-    sudo ip addr add "$ip/24" dev "$IFACE" && ADDED+=("$ip")
-  fi
-done
-log "origens: A=$A B=$B C=$C (interface $IFACE), alvo $ALVO"
+if [ -z "$NETNS" ] && [ "$IFACE" != lo ]; then   # no namespace (e no plano B, 'lo') o lab/netns.sh já pôs os IPs
+  for ip in $A $B $C; do
+    if ! ip -o addr show dev "$IFACE" | grep -qw "$ip"; then
+      sudo ip addr add "$ip/24" dev "$IFACE" && ADDED+=("$ip")
+    fi
+  done
+fi
+log "origens: A=$A B=$B C=$C (interface $IFACE${NETNS:+, namespace $NETNS}), alvo $ALVO"
 
 # ------------------------------------------------------------------ relógios (para --skew nas métricas)
-{ echo "atacante_antes $(now)"; ssh "${SSH_OPTS[@]}" "$ADMIN@$ALVO" 'date +%s.%N' 2>/dev/null | sed 's/^/placa /' \
-  || echo "placa ? (sem login por chave do $ADMIN; confira o NTP nas duas máquinas)"; echo "atacante_depois $(now)"; } \
-  > "$OUT/relogio.txt"
+if [ -n "$NETNS" ] || [ "$IFACE" = lo ]; then
+  echo "mesma máquina (modo placa única): skew 0" > "$OUT/relogio.txt"
+else
+  { echo "atacante_antes $(now)"; ssh "${SSH_OPTS[@]}" "$ADMIN@$ALVO" 'date +%s.%N' 2>/dev/null | sed 's/^/placa /' \
+    || echo "placa ? (sem login por chave do $ADMIN; confira o NTP nas duas máquinas)"; echo "atacante_depois $(now)"; } \
+    > "$OUT/relogio.txt"
+fi
+# o alvo precisa responder na porta 22 a partir da origem A, senão os episódios de SSH não geram nada no log
+if [ "${DRY:-0}" != 1 ] && ! xr timeout 5 bash -c "exec 3<>/dev/tcp/$ALVO/22" 2>/dev/null; then
+  log "ERRO: $ALVO:22 inacessível desta origem (UFW? sshd escutando em outro IP?). Nada foi atacado."; exit 1
+fi
 [ -s "$GAB" ] || echo "episodio,tipo,ip,inicio,fim,esperado,ferramenta,notas" > "$GAB"
 
 # ------------------------------------------------------------------ primitivas
@@ -64,13 +98,13 @@ registra() { local id=$1 tipo=$2 ip=$3 ini=$4 fim=$5 esp=$6 ferr=$7 notas=$8
   echo "$id,$tipo,$ip,$ini,$fim,$esp,$ferr,\"$notas\"" >> "$GAB"; LAST[$ip]=$fim
   log "$id $tipo $ip $(awk -v a="$ini" -v b="$fim" 'BEGIN{printf "%.0f", b-a}') s ($esp)"; }
 ssh_inv() { local ip=$1 n=$2 dt=$3 user=${4:-labinv}   # conexões com usuário inexistente => "Invalid user"
-  for i in $(seq "$n"); do ssh -b "$ip" "${SSH_OPTS[@]}" "${user}$i@$ALVO" true >/dev/null 2>&1 || true; sleep "$dt"; done; }
+  for i in $(seq "$n"); do xs ssh -b "$ip" "${SSH_OPTS[@]}" "${user}$i@$ALVO" true >/dev/null 2>&1 || true; sleep "$dt"; done; }
 ssh_senha() { local ip=$1 n=$2 dt=$3                    # senha errada => "Failed password"
-  for i in $(seq "$n"); do sshpass -p "errada$i" ssh -b "$ip" -o ConnectTimeout=5 -o StrictHostKeyChecking=no \
+  for i in $(seq "$n"); do xs sshpass -p "errada$i" ssh -b "$ip" -o ConnectTimeout=5 -o StrictHostKeyChecking=no \
     -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o PubkeyAuthentication=no -o PreferredAuthentications=password \
     -o NumberOfPasswordPrompts=1 "labsenha@$ALVO" true >/dev/null 2>&1 || true; sleep "$dt"; done; }
 scan() { local ip=$1 id=$2; shift 2
-  sudo nmap -sS -Pn -n -e "$IFACE" -S "$ip" --max-retries 0 "$@" "$ALVO" -oN "$OUT/nmap-$id.txt" >/dev/null; }
+  xr nmap -sS -Pn -n -e "$IFACE" -S "$ip" --max-retries 0 "$@" "$ALVO" -oN "$OUT/nmap-$id.txt" >/dev/null; }
 
 ep() { local id=$1 tipo=$2 ip=$3 esp=$4 ferr=$5 notas=$6; shift 6
   quer "$id" || return 0
@@ -83,9 +117,15 @@ ep L3 ssh_bruteforce "$C" nao_detectar "ssh BatchMode" "8 em ~24 s: abaixo do li
    ssh_inv "$C" 8 3
 ep L5 port_scan "$A" detectar "nmap -sS" "portas 1-100" scan "$A" L5 -p 1-100
 ep L6 port_scan "$B" detectar "nmap -sS -T4" "portas 1-1000" scan "$B" L6 -p 1-1000 -T4
+# L4: no modo placa única (e sem chave do admin) não há login por chave: o episódio fica só com os 2 erros de
+# usuário, que continuam benignos (falha F4 de 26/11)
+COM_CHAVE=$([ -z "$NETNS" ] && [ "$IFACE" != lo ] && echo 1 || echo 0)
 benigno() { ssh_inv "$C" 1 4 opda; ssh_inv "$C" 1 4 opadd
-  ssh -b "$C" "${SSH_OPTS[@]}" "$ADMIN@$ALVO" true >/dev/null 2>&1 || log "L4: login por chave falhou (sem chave?); segue benigno"; }
-ep L4 benigno "$C" nao_detectar "ssh" "admin erra o usuário 2 vezes e entra com chave" benigno
+  if [ "$COM_CHAVE" = 1 ]; then
+    xs ssh -b "$C" "${SSH_OPTS[@]}" "$ADMIN@$ALVO" true >/dev/null 2>&1 || log "L4: login por chave falhou (sem chave?); segue benigno"
+  fi; }
+NOTA_L4=$([ "$COM_CHAVE" = 1 ] && echo "admin erra o usuário 2 vezes e entra com chave" || echo "admin erra o usuário 2 vezes (sem login por chave)")
+ep L4 benigno "$C" nao_detectar "ssh" "$NOTA_L4" benigno
 ep L7 port_scan "$C" nao_detectar "nmap -sS" "9 portas (2000-2008): abaixo do limiar" scan "$C" L7 -p 2000-2008
 ep L8 ssh_bruteforce "$A" nao_detectar "ssh BatchMode" "lenta: 12 tentativas, 1 a cada 90 s (~17 min)" ssh_inv "$A" 12 90
 if [ "$SENHA_SSH" = 1 ]; then
