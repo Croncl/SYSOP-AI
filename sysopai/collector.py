@@ -7,10 +7,12 @@ forense (comandos/arquivos) e NÃO alimenta contagem de brute force, para não d
 from __future__ import annotations
 
 import json
+import queue
 import re
 import signal
 import sqlite3
 import subprocess
+import threading
 import time
 
 import db as dbm
@@ -95,7 +97,35 @@ def _flush(con, n: int, last: str | None) -> None:
         con.commit()
 
 
+_FIM = object()
+
+
+def _reader(stream, q: queue.Queue) -> None:
+    """Lê o pipe do journalctl numa thread e entrega as linhas por fila. Exceções (inclusive SystemExit) vão pela
+    fila para a thread principal relançá-las; o fim do pipe vira _FIM."""
+    try:
+        for line in stream:
+            q.put(line)
+    except BaseException as exc:  # noqa: BLE001 (repassada intacta)
+        q.put(exc)
+        return
+    q.put(_FIM)
+
+
+def _espera(n: int, last, dt: float) -> float:
+    """Quanto esperar por uma linha antes de confirmar o lote sozinho."""
+    if n:
+        return max(0.05, BATCH_S - dt)
+    if last:
+        return max(0.05, IDLE_S - dt)
+    return 60.0
+
+
 def run(db_path: str | None = None, host: str = "opad-master", popen=subprocess.Popen):
+    """A leitura do pipe fica numa thread; a principal espera na fila com prazo. Assim o lote é confirmado em até
+    BATCH_S mesmo que o journal fique quieto. Antes, o laço bloqueava no pipe com a transação de escrita aberta (o
+    INSERT do 1º evento abre a transação) até a PRÓXIMA linha chegar, e o agente, ao gravar, esperava os 5 s do
+    busy_timeout e falhava com "database is locked" (falha F9 do laboratório de 29/11/2026)."""
     con = dbm.connect(db_path)
     con.execute("CREATE TABLE IF NOT EXISTS collector_cursor "
                 "(source TEXT PRIMARY KEY, cursor TEXT NOT NULL, updated_at INTEGER NOT NULL)")
@@ -103,8 +133,22 @@ def run(db_path: str | None = None, host: str = "opad-master", popen=subprocess.
     while True:
         p = popen(journal_cmd(cursor), stdout=subprocess.PIPE, text=True, bufsize=1)
         n, t0, last, got = 0, time.time(), None, False
+        q: queue.Queue = queue.Queue()
+        threading.Thread(target=_reader, args=(p.stdout, q), daemon=True).start()
         try:
-            for line in p.stdout:  # bloqueia só aqui, no pipe
+            while True:
+                try:
+                    line = q.get(timeout=_espera(n, last, time.time() - t0))
+                except queue.Empty:  # journal quieto: confirma o que já foi lido
+                    dt = time.time() - t0
+                    if (n and dt >= BATCH_S) or (not n and last and dt >= IDLE_S):
+                        _flush(con, n, last)
+                        n, t0, last = 0, time.time(), None
+                    continue
+                if line is _FIM:
+                    break
+                if isinstance(line, BaseException):
+                    raise line
                 got = True
                 n += process(con, line, host)
                 last = _line_cursor(line) or last

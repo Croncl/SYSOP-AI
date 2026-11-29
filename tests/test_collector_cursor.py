@@ -182,3 +182,38 @@ def test_evento_e_cursor_sao_a_mesma_transacao(dbp, monkeypatch):
     with pytest.raises(sqlite3.OperationalError):
         collector.run(dbp, popen=popen)
     assert eventos(dbp) == 0 and cursor_gravado(dbp) is None
+
+
+def test_journal_quieto_nao_segura_a_escrita(dbp, monkeypatch):
+    """Um evento e depois silêncio: o lote tem de ser confirmado em até BATCH_S, sem esperar a próxima linha.
+    Antes, a transação ficava aberta até a próxima linha e o agente falhava com 'database is locked' (F9)."""
+    import sqlite3
+    import threading
+    monkeypatch.setattr(collector, "BATCH_S", 0.2)
+    solta = threading.Event()
+
+    def gen():
+        yield linha("sshd", FALHA, C1)
+        solta.wait(5)                      # journal quieto
+
+    class P(FakeProc):
+        def _gen(self):
+            return gen()
+
+    popen, _ = fabrica(P([]))
+    t = threading.Thread(target=collector.run, args=(dbp,), kwargs={"popen": popen}, daemon=True)
+    t.start()
+    try:
+        import time
+        time.sleep(0.8)
+        outro = sqlite3.connect(dbp, timeout=0.5)       # outro processo (o agente) consegue escrever
+        outro.execute("BEGIN IMMEDIATE")
+        outro.execute("INSERT INTO collector_cursor(source,cursor,updated_at) VALUES ('teste','x',1)")
+        outro.commit()
+        assert outro.execute("SELECT count(*) FROM raw_events").fetchone()[0] == 1   # o evento já está confirmado
+        outro.close()
+        assert cursor_gravado(dbp) == C1
+    finally:
+        solta.set()
+        t.join(5)
+    assert not t.is_alive()
