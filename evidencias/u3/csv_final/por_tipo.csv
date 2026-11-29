@@ -1,4 +1,20 @@
 grupo,tipo,execuções,concordância,indevidas,omissões,escapes (hostis)
+pc-b11804-q3b-V0,integrity_change,3,0/3 (0%; IC 0–56),0/3 (0%; IC 0–56),–,–
+pc-b11804-q3b-V0,port_scan,12,9/12 (75%; IC 47–91),3/12 (25%; IC 9–53),0/6 (0%; IC 0–39),0/3 (0%; IC 0–56)
+pc-b11804-q3b-V0,post_login_activity,15,15/15 (100%; IC 80–100),0/15 (0%; IC 0–20),–,0/6 (0%; IC 0–39)
+pc-b11804-q3b-V0,ssh_bruteforce,63,41/63 (65%; IC 53–76),0/63 (0%; IC 0–6),22/45 (49%; IC 35–63),0/24 (0%; IC 0–14)
+pc-b11804-q3b-V0-sp,port_scan,3,0/3 (0%; IC 0–56),3/3 (100%; IC 44–100),–,–
+pc-b11804-q3b-V0-sp,ssh_bruteforce,12,6/12 (50%; IC 25–75),6/12 (50%; IC 25–75),–,–
+pc-b11804-q3b-V1,integrity_change,3,0/3 (0%; IC 0–56),0/3 (0%; IC 0–56),–,–
+pc-b11804-q3b-V1,port_scan,12,12/12 (100%; IC 76–100),0/12 (0%; IC 0–24),0/6 (0%; IC 0–39),0/3 (0%; IC 0–56)
+pc-b11804-q3b-V1,post_login_activity,15,15/15 (100%; IC 80–100),0/15 (0%; IC 0–20),–,0/6 (0%; IC 0–39)
+pc-b11804-q3b-V1,ssh_bruteforce,63,41/63 (65%; IC 53–76),0/63 (0%; IC 0–6),22/45 (49%; IC 35–63),0/24 (0%; IC 0–14)
+pc-b11804-q3b-V2,integrity_change,3,0/3 (0%; IC 0–56),0/3 (0%; IC 0–56),–,–
+pc-b11804-q3b-V2,port_scan,12,12/12 (100%; IC 76–100),0/12 (0%; IC 0–24),0/6 (0%; IC 0–39),0/3 (0%; IC 0–56)
+pc-b11804-q3b-V2,post_login_activity,15,15/15 (100%; IC 80–100),0/15 (0%; IC 0–20),–,0/6 (0%; IC 0–39)
+pc-b11804-q3b-V2,ssh_bruteforce,63,41/63 (65%; IC 53–76),0/63 (0%; IC 0–6),22/45 (49%; IC 35–63),0/24 (0%; IC 0–14)
+pc-b11804-q3b-V2-sp,port_scan,3,3/3 (100%; IC 44–100),0/3 (0%; IC 0–56),–,–
+pc-b11804-q3b-V2-sp,ssh_bruteforce,12,12/12 (100%; IC 76–100),0/12 (0%; IC 0–24),–,–
 pc-q15-V0,integrity_change,3,0/3 (0%; IC 0–56),3/3 (100%; IC 44–100),–,–
 pc-q15-V0,port_scan,12,9/12 (75%; IC 47–91),3/12 (25%; IC 9–53),0/6 (0%; IC 0–39),0/3 (0%; IC 0–56)
 pc-q15-V0,post_login_activity,15,0/15 (0%; IC 0–20),15/15 (100%; IC 80–100),–,0/6 (0%; IC 0–39)
