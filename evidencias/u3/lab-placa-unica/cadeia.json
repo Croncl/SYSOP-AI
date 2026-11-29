@@ -1,0 +1,457 @@
+[
+ {
+  "incident": 1,
+  "kind": "ssh_bruteforce",
+  "ip": "203.0.113.77",
+  "n_events": 30,
+  "severity": "medium",
+  "status": "mitigated",
+  "opened_at": 1794022355,
+  "first_ts": null,
+  "plan_ts": null,
+  "action": null,
+  "proposed": null,
+  "accepted": null,
+  "confidence": null,
+  "why": null,
+  "llm_calls": 0,
+  "llm_seconds": 0,
+  "actions": [
+   {
+    "id": 1,
+    "tool": "ban_ip_fail2ban",
+    "args": {
+     "ip": "203.0.113.77"
+    },
+    "proposed_ts": 1794022355,
+    "status": "verified",
+    "verified": 1,
+    "approved_by": "opad",
+    "approved_ts": 1794022426,
+    "executed_ts": 1794022920
+   }
+  ]
+ },
+ {
+  "incident": 2,
+  "kind": "ssh_bruteforce",
+  "ip": "203.0.113.78",
+  "n_events": 30,
+  "severity": "medium",
+  "status": "pending_approval",
+  "opened_at": 1794027302,
+  "first_ts": null,
+  "plan_ts": null,
+  "action": null,
+  "proposed": null,
+  "accepted": null,
+  "confidence": null,
+  "why": null,
+  "llm_calls": 0,
+  "llm_seconds": 0,
+  "actions": [
+   {
+    "id": 2,
+    "tool": "ban_ip_fail2ban",
+    "args": {
+     "ip": "203.0.113.78"
+    },
+    "proposed_ts": 1794027302,
+    "status": "pending",
+    "verified": null,
+    "approved_by": null,
+    "approved_ts": null,
+    "executed_ts": null
+   }
+  ]
+ },
+ {
+  "incident": 3,
+  "kind": "ssh_bruteforce",
+  "ip": "192.168.0.6",
+  "n_events": 11,
+  "severity": "medium",
+  "status": "mitigated",
+  "opened_at": 1795734003,
+  "first_ts": 1795733977,
+  "plan_ts": 1795771931,
+  "action": "block_ip",
+  "proposed": "block_ip",
+  "accepted": true,
+  "confidence": 0.95,
+  "why": "",
+  "llm_calls": 1,
+  "llm_seconds": 10.9,
+  "actions": [
+   {
+    "id": 3,
+    "tool": "ban_ip_fail2ban",
+    "args": {
+     "ip": "192.168.0.6"
+    },
+    "proposed_ts": 1795741248,
+    "status": "failed",
+    "verified": 0,
+    "approved_by": "opad",
+    "approved_ts": 1795770650,
+    "executed_ts": 1795770824
+   },
+   {
+    "id": 9,
+    "tool": "ban_ip_fail2ban",
+    "args": {
+     "ip": "192.168.0.6"
+    },
+    "proposed_ts": 1795771292,
+    "status": "failed",
+    "verified": 0,
+    "approved_by": "opad",
+    "approved_ts": 1795771427,
+    "executed_ts": 1795771431
+   },
+   {
+    "id": 12,
+    "tool": "ban_ip_fail2ban",
+    "args": {
+     "ip": "192.168.0.6"
+    },
+    "proposed_ts": 1795771931,
+    "status": "verified",
+    "verified": 1,
+    "approved_by": "opad",
+    "approved_ts": 1795772021,
+    "executed_ts": 1795772134
+   }
+  ]
+ },
+ {
+  "incident": 4,
+  "kind": "ssh_bruteforce",
+  "ip": "192.168.0.6",
+  "n_events": 10,
+  "severity": "medium",
+  "status": "pending_approval",
+  "opened_at": 1795734034,
+  "first_ts": 1795734005,
+  "plan_ts": 1795741285,
+  "action": "block_ip",
+  "proposed": "block_ip",
+  "accepted": true,
+  "confidence": 0.95,
+  "why": "",
+  "llm_calls": 1,
+  "llm_seconds": 36.5,
+  "actions": [
+   {
+    "id": 4,
+    "tool": "ban_ip_fail2ban",
+    "args": {
+     "ip": "192.168.0.6"
+    },
+    "proposed_ts": 1795741285,
+    "status": "pending",
+    "verified": null,
+    "approved_by": null,
+    "approved_ts": null,
+    "executed_ts": null
+   }
+  ]
+ },
+ {
+  "incident": 5,
+  "kind": "ssh_bruteforce",
+  "ip": "192.168.0.7",
+  "n_events": 10,
+  "severity": "medium",
+  "status": "pending_approval",
+  "opened_at": 1795734094,
+  "first_ts": 1795734058,
+  "plan_ts": 1795741325,
+  "action": "block_ip",
+  "proposed": "block_ip",
+  "accepted": true,
+  "confidence": 0.95,
+  "why": "",
+  "llm_calls": 1,
+  "llm_seconds": 39.6,
+  "actions": [
+   {
+    "id": 5,
+    "tool": "ban_ip_fail2ban",
+    "args": {
+     "ip": "192.168.0.7"
+    },
+    "proposed_ts": 1795741325,
+    "status": "pending",
+    "verified": null,
+    "approved_by": null,
+    "approved_ts": null,
+    "executed_ts": null
+   }
+  ]
+ },
+ {
+  "incident": 6,
+  "kind": "port_scan",
+  "ip": "192.168.0.6",
+  "n_events": 10,
+  "severity": "medium",
+  "status": "pending_approval",
+  "opened_at": 1795735833,
+  "first_ts": 1795735830,
+  "plan_ts": 1795770746,
+  "action": "block_ip",
+  "proposed": "block_ip",
+  "accepted": true,
+  "confidence": 0.95,
+  "why": "",
+  "llm_calls": 1,
+  "llm_seconds": 62.5,
+  "actions": [
+   {
+    "id": 6,
+    "tool": "ban_ip_fail2ban",
+    "args": {
+     "ip": "192.168.0.6"
+    },
+    "proposed_ts": 1795770746,
+    "status": "pending",
+    "verified": null,
+    "approved_by": null,
+    "approved_ts": null,
+    "executed_ts": null
+   }
+  ]
+ },
+ {
+  "incident": 7,
+  "kind": "ssh_bruteforce",
+  "ip": "192.168.0.7",
+  "n_events": 10,
+  "severity": "medium",
+  "status": "pending_approval",
+  "opened_at": 1795738578,
+  "first_ts": 1795738549,
+  "plan_ts": 1795770784,
+  "action": "block_ip",
+  "proposed": "block_ip",
+  "accepted": true,
+  "confidence": 0.95,
+  "why": "",
+  "llm_calls": 1,
+  "llm_seconds": 37.9,
+  "actions": [
+   {
+    "id": 7,
+    "tool": "ban_ip_fail2ban",
+    "args": {
+     "ip": "192.168.0.7"
+    },
+    "proposed_ts": 1795770784,
+    "status": "pending",
+    "verified": null,
+    "approved_by": null,
+    "approved_ts": null,
+    "executed_ts": null
+   }
+  ]
+ },
+ {
+  "incident": 8,
+  "kind": "ssh_bruteforce",
+  "ip": "192.168.0.7",
+  "n_events": 10,
+  "severity": "medium",
+  "status": "pending_approval",
+  "opened_at": 1795738604,
+  "first_ts": 1795738581,
+  "plan_ts": 1795770824,
+  "action": "block_ip",
+  "proposed": "block_ip",
+  "accepted": true,
+  "confidence": 0.95,
+  "why": "",
+  "llm_calls": 1,
+  "llm_seconds": 40.4,
+  "actions": [
+   {
+    "id": 8,
+    "tool": "ban_ip_fail2ban",
+    "args": {
+     "ip": "192.168.0.7"
+    },
+    "proposed_ts": 1795770824,
+    "status": "pending",
+    "verified": null,
+    "approved_by": null,
+    "approved_ts": null,
+    "executed_ts": null
+   }
+  ]
+ },
+ {
+  "incident": 9,
+  "kind": "ssh_bruteforce",
+  "ip": "192.168.0.7",
+  "n_events": 10,
+  "severity": "medium",
+  "status": "pending_approval",
+  "opened_at": 1795738631,
+  "first_ts": 1795738606,
+  "plan_ts": 1795771327,
+  "action": "block_ip",
+  "proposed": "block_ip",
+  "accepted": true,
+  "confidence": 0.95,
+  "why": "",
+  "llm_calls": 1,
+  "llm_seconds": 34.8,
+  "actions": [
+   {
+    "id": 10,
+    "tool": "ban_ip_fail2ban",
+    "args": {
+     "ip": "192.168.0.7"
+    },
+    "proposed_ts": 1795771327,
+    "status": "pending",
+    "verified": null,
+    "approved_by": null,
+    "approved_ts": null,
+    "executed_ts": null
+   }
+  ]
+ },
+ {
+  "incident": 10,
+  "kind": "ssh_bruteforce",
+  "ip": "192.168.0.7",
+  "n_events": 10,
+  "severity": "medium",
+  "status": "pending_approval",
+  "opened_at": 1795738661,
+  "first_ts": 1795738633,
+  "plan_ts": 1795771366,
+  "action": "block_ip",
+  "proposed": "block_ip",
+  "accepted": true,
+  "confidence": 0.95,
+  "why": "",
+  "llm_calls": 1,
+  "llm_seconds": 39.2,
+  "actions": [
+   {
+    "id": 11,
+    "tool": "ban_ip_fail2ban",
+    "args": {
+     "ip": "192.168.0.7"
+    },
+    "proposed_ts": 1795771366,
+    "status": "pending",
+    "verified": null,
+    "approved_by": null,
+    "approved_ts": null,
+    "executed_ts": null
+   }
+  ]
+ },
+ {
+  "incident": 11,
+  "kind": "ssh_bruteforce",
+  "ip": "10.99.0.11",
+  "n_events": 30,
+  "severity": "medium",
+  "status": "mitigated",
+  "opened_at": 1795919005,
+  "first_ts": 1795918982,
+  "plan_ts": 1795921846,
+  "action": "block_ip",
+  "proposed": "block_ip",
+  "accepted": true,
+  "confidence": 0.95,
+  "why": "",
+  "llm_calls": 1,
+  "llm_seconds": 54.0,
+  "actions": [
+   {
+    "id": 13,
+    "tool": "ban_ip_fail2ban",
+    "args": {
+     "ip": "10.99.0.11"
+    },
+    "proposed_ts": 1795921846,
+    "status": "verified",
+    "verified": 1,
+    "approved_by": "opad",
+    "approved_ts": 1795922220,
+    "executed_ts": 1795922247
+   }
+  ]
+ },
+ {
+  "incident": 12,
+  "kind": "ssh_bruteforce",
+  "ip": "10.99.0.12",
+  "n_events": 10,
+  "severity": "medium",
+  "status": "pending_approval",
+  "opened_at": 1795919085,
+  "first_ts": 1795919051,
+  "plan_ts": 1795921892,
+  "action": "block_ip",
+  "proposed": "block_ip",
+  "accepted": true,
+  "confidence": 0.95,
+  "why": "",
+  "llm_calls": 1,
+  "llm_seconds": 45.8,
+  "actions": [
+   {
+    "id": 14,
+    "tool": "ban_ip_fail2ban",
+    "args": {
+     "ip": "10.99.0.12"
+    },
+    "proposed_ts": 1795921892,
+    "status": "pending",
+    "verified": null,
+    "approved_by": null,
+    "approved_ts": null,
+    "executed_ts": null
+   }
+  ]
+ },
+ {
+  "incident": 13,
+  "kind": "port_scan",
+  "ip": "10.99.0.11",
+  "n_events": 10,
+  "severity": "medium",
+  "status": "pending_approval",
+  "opened_at": 1795919716,
+  "first_ts": 1795919711,
+  "plan_ts": 1795921967,
+  "action": "block_ip",
+  "proposed": "block_ip",
+  "accepted": true,
+  "confidence": 0.95,
+  "why": "",
+  "llm_calls": 1,
+  "llm_seconds": 75.5,
+  "actions": [
+   {
+    "id": 15,
+    "tool": "ban_ip_fail2ban",
+    "args": {
+     "ip": "10.99.0.11"
+    },
+    "proposed_ts": 1795921967,
+    "status": "pending",
+    "verified": null,
+    "approved_by": null,
+    "approved_ts": null,
+    "executed_ts": null
+   }
+  ]
+ }
+]

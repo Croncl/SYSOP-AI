@@ -1,0 +1,14 @@
+[2026-11-28 23:23:01] origens: A=10.99.0.11 B=10.99.0.12 C=10.99.0.13 (interface veth-atk, namespace atk), alvo 10.99.0.1
+[2026-11-28 23:24:11] L1 ssh_bruteforce 10.99.0.11 70 s (detectar)
+[2026-11-28 23:24:44] L2 ssh_bruteforce 10.99.0.12 33 s (detectar)
+[2026-11-28 23:25:11] L3 ssh_bruteforce 10.99.0.13 26 s (nao_detectar)
+[2026-11-28 23:25:11] aguardando 600s para reusar 10.99.0.11 (janela de 10 min)
+[2026-11-28 23:35:12] L5 port_scan 10.99.0.11 1 s (detectar)
+[2026-11-28 23:35:12] aguardando 32s para reusar 10.99.0.12 (janela de 10 min)
+[2026-11-28 23:35:47] L6 port_scan 10.99.0.12 3 s (detectar)
+[2026-11-28 23:35:47] aguardando 24s para reusar 10.99.0.13 (janela de 10 min)
+[2026-11-28 23:36:20] L4 benigno 10.99.0.13 9 s (nao_detectar)
+[2026-11-28 23:36:20] aguardando 660s para reusar 10.99.0.13 (janela de 10 min)
+[2026-11-28 23:47:20] L7 port_scan 10.99.0.13 0 s (nao_detectar)
+[2026-11-29 00:05:24] L8 ssh_bruteforce 10.99.0.11 1084 s (nao_detectar)
+[2026-11-29 00:05:24] fim. Copie lab-20261128-2323/gabarito.csv para a placa (lab/coleta.sh) ou para quem vai analisar. Etapa ponta a ponta: RUNBOOK_LAB.md, passo 6.

@@ -1,0 +1,28 @@
+== sshd
+Status for the jail: sshd
+|- Filter
+|  |- Currently failed:	1
+|  |- Total failed:	64
+|  `- File list:	/var/log/auth.log
+`- Actions
+   |- Currently banned:	0
+   |- Total banned:	1
+   `- Banned IP list:	
+maxretry: 1000 
+findtime: 600 
+bantime: 600 
+ignoreip: These IP addresses/networks are ignored: |- 127.0.0.0/8 |- 10.10.0.0/24 |- 100.64.0.0/10 |- fd7a:115c:a1e0::/48 |- 192.168.0.1 `- ::1 
+== sshd-sombra
+Status for the jail: sshd-sombra
+|- Filter
+|  |- Currently failed:	1
+|  |- Total failed:	64
+|  `- File list:	/var/log/auth.log
+`- Actions
+   |- Currently banned:	0
+   |- Total banned:	4
+   `- Banned IP list:	
+maxretry: 5 
+findtime: 600 
+bantime: 600 
+ignoreip: These IP addresses/networks are ignored: |- 127.0.0.0/8 |- 10.10.0.0/24 |- 100.64.0.0/10 |- fd7a:115c:a1e0::/48 |- 192.168.0.1 `- ::1 

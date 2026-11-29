@@ -1,0 +1,9 @@
+episodio,tipo,ip,inicio,fim,esperado,ferramenta,notas
+L1,ssh_bruteforce,10.99.0.11,1795918981.965,1795919051.513,detectar,ssh BatchMode,"30 usuários inexistentes, 1 a cada 2 s"
+L2,ssh_bruteforce,10.99.0.12,1795919051.526,1795919084.741,detectar,ssh BatchMode,"exatamente 10 em ~30 s"
+L3,ssh_bruteforce,10.99.0.13,1795919084.753,1795919111.238,nao_detectar,ssh BatchMode,"8 em ~24 s: abaixo do limiar do SYSOP-AI (10), acima do fail2ban (5)"
+L5,port_scan,10.99.0.11,1795919711.264,1795919712.506,detectar,nmap -sS,"portas 1-100"
+L6,port_scan,10.99.0.12,1795919744.535,1795919747.362,detectar,nmap -sS -T4,"portas 1-1000"
+L4,benigno,10.99.0.13,1795919771.391,1795919780.016,nao_detectar,ssh,"admin erra o usuário 2 vezes (sem login por chave)"
+L7,port_scan,10.99.0.13,1795920440.039,1795920440.453,nao_detectar,nmap -sS,"9 portas (2000-2008): abaixo do limiar"
+L8,ssh_bruteforce,10.99.0.11,1795920440.471,1795921524.166,nao_detectar,ssh BatchMode,"lenta: 12 tentativas, 1 a cada 90 s (~17 min)"
