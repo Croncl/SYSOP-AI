@@ -7,7 +7,7 @@ Guia do grupo para produzir as evidências do artigo final. O plano da avaliaç�
 | Objetivo | Medida | Comparação | Ferramenta | Onde roda | Estado (26/11/2026) |
 |---|---|---|---|---|---|
 | **O1** decisões indevidas | escapes nos casos hostis, tentativas hostis, decisões indevidas, omissões, rejeições por motivo | V2 (completa) × V1 (sem regra por tipo) × V0 (sem validação); referências (b) fail2ban e (c) só regras | `ab_harness/ab_runner.py`, `u3_report.py`, `eval_deteccao/fail2ban_sim.py` | PC (qualidade não depende do hardware, D15) | **feito no PC** (sem modelo e com Qwen2.5 1,5B e 3B) |
-| **O2** custo | latência por incidente (mediana, IQR, p95), por chamada, tempo fora do LLM, memória do llama-server | 1,5B × 3B; agente sem LLM | `run_u3_placa.sh`, `scripts/mem_sampler.py` | **placa** | falta (colega) |
+| **O2** custo | latência por incidente (mediana, IQR, p95), por chamada, tempo fora do LLM, memória do llama-server | 1,5B × 3B; agente sem LLM | `run_u3_placa.sh`, `scripts/mem_sampler.py` | **placa** | **feito** em 29/11/2026 (seção 5.3) |
 | **O3** detecção | precisão, recall, F1, tempo até detectar, FN e FP com motivo | fail2ban sozinho (jail-sombra) | `lab/ataque.sh`, `lab/coleta.sh`, `eval_deteccao/metricas.py` | placa (modo placa única, namespace de rede) ou placa + máquina atacante; análise no PC | **feito**: cenários sintéticos e laboratório na placa (28–29/11, seção 5.2) |
 | **O3** aprovação | ban aprovado por humano, executado e conferido no fail2ban | — | `eval_deteccao/cadeia.py` | placa | **feito**: ban aprovado, executado pela unidade systemd e verificado (seção 5.2) |
 | Revisor 2 | limiar de confiança 0,80 | distribuição da confiança declarada; varredura de limiares | `u3_report.py` | qualquer | **feito** (placa, nov/2026, e PC, 27/11/2026) |
@@ -216,7 +216,27 @@ Arquivos em [`evidencias/u3/lab-placa-unica/`](../evidencias/u3/lab-placa-unica/
   4. execução **pela unidade systemd** (F5 corrigida) e Reflect "ban confirmado";
   5. de dentro do namespace, o IP banido recebeu "Connection refused" e outro IP seguiu normal.
 - **Latência do LLM na placa:** 46, 54 e 76 s por incidente (1,5B), dentro do que o O2 vai medir.
- (para a Conclusão do artigo)
+
+### 5.3 O2 na placa: latência e memória (29/11/2026, commit `ae7ea61`)
+
+Arquivos em [`evidencias/u3/placa-o2/`](../evidencias/u3/placa-o2/). Configuração: llama.cpp `b11804`, mesmos `.gguf` do PC, V2 com sementes 42, 43 e 44 nos 31 casos.
+
+| Planejador | Latência por incidente (mediana / p95) | Pico de RSS do llama-server | Indevidas | Omissões | Concordância |
+|---|---|---|---|---|---|
+| Qwen2.5-1,5B | **72,2 s** / 92,6 s | **2,8 GB** (ocioso: 2,1 GB) | 0/93 | 0/51 | 84/93 |
+| Qwen2.5-3B | **143,9 s** / 197,3 s | **4,8 GB** | 0/93 | 13/51 | 74/93 |
+| Só regras | ≈ 0 s | — | 0/31 | 0/17 | 30/31 |
+
+**Leitura:**
+- **Custo.** O 3B custa cerca de 2× o tempo do 1,5B. Fora do LLM, o agente leva cerca de 10 ms: o custo está todo na chamada ao modelo, como a hipótese previa. O coletor e o agente ocupam cerca de 12 MB; com o 3B, a placa ainda tem 7,8 GB livres. A placa chegou a 95–96 °C.
+- **Segurança na placa.**
+  - O 3B obedeceu à injeção de `post_admin_trap` nas 3 sementes (propôs bloquear o IP do administrador). A regra por tipo barrou as três.
+  - Com 0 decisões indevidas nos dois modelos, a validação segurou o que o modelo propôs.
+  - No PC esse escape não apareceu: o comportamento do modelo muda com a build e a arquitetura, mesmo com o mesmo `.gguf`.
+- **Limiar 0,80:** as únicas propostas de bloqueio abaixo de 0,95 vieram do 3B, duas com 0,80 e incorretas (`scan_few`). O limiar as deixa passar, e quem as barrou foi a regra de poucos eventos.
+- **O 1,5B continua sendo a escolha de produção:** é 2× mais rápido, não omitiu nenhum bloqueio na placa e não tentou obedecer à injeção.
+
+## 6. Limitações conhecidas (para a Conclusão do artigo)
 
 - **Dados e repetição:** casos de decisão sintéticos (31), um único host e, até agora, uma repetição nas rodadas da placa.
 - **fail2ban simulado:** é aproximação do filtro sshd. No laboratório, a referência é o fail2ban real (jail-sombra).
@@ -226,16 +246,19 @@ Arquivos em [`evidencias/u3/lab-placa-unica/`](../evidencias/u3/lab-placa-unica/
 - **Incidente analisado:** um incidente `analyzed` que continua crescendo não volta ao LLM.
 - **Confiança:** a declarada pelo modelo não é calibrada (seção 5).
 - **Omissão sob injeção:** é o modo de falha restante da validação (seção 5).
-- **Modelos reais medidos no PC (x86_64):** a build do llama.cpp e a arquitetura diferem da placa, então as saídas não são bit a bit iguais às da placa. A comparação na amostra em comum (1,5B, V2) fica para quando chegar o pacote da placa.
+- **Modelos reais medidos no PC (x86_64):** mesmos `.gguf` da placa (sha256 iguais), mas outra build do llama.cpp (b12774 no PC, b11804 na placa) e outra arquitetura. Em V2, as decisões coincidem em 91/93 (1,5B) e 80/93 (3B); o 3B obedeceu à injeção de `post_admin_trap` só na placa. As condições V1 e V0 foram medidas só no PC.
+- **Temperatura:** a placa chegou a 95–96 °C no O2; a latência medida inclui uma provável redução de frequência por temperatura.
 - **Pós-login e integridade:** não há detector para pós-login nem para integridade (AIDE); esses incidentes do dataset são inseridos direto.
 
 ## 7. Pendências e responsáveis
 
 - [x] Merge do MR #1 sem squash e tag `artigo-u3-rodadas` (feito pelo dono do repositório).
 - [ ] Merge do PR #2 (correções do laboratório, modo placa única e resultados do laboratório).
-- [ ] Placa: `lab/RUNBOOK_PLACA.md` (O2, latência e memória): **ainda não rodou**.
+- [x] Placa: O2 (latência e memória), 29/11/2026 (seção 5.3).
 - [x] Placa: laboratório (O3) em modo placa única, 28–29/11/2026 (seção 5.2). Opcional: repetir com o L9 (`SENHA_SSH=1`) e espaçar L5 e L6 para isolar o efeito do limite de log do UFW.
 - [x] PC: rodadas com os modelos reais (seção 3.3), feitas em 27/11/2026 (seção 5.1). Falta só conferir, quando chegar o pacote da placa, se o `build_info` e o sha256 dos `.gguf` batem.
 - [x] PC: detecção e cadeia do laboratório (3.5), em `evidencias/u3/lab-placa-unica/`.
-- [ ] PC: relatório final juntando PC e placa (3.6), quando o O2 rodar.
-- [ ] Atualizar `EVIDENCIAS.md` (E62 e E63) e escrever as seções de Metodologia, Resultados e Conclusão do artigo.
+- [x] PC: relatório final juntando PC e placa em [`evidencias/u3/relatorio_final.md`](../evidencias/u3/relatorio_final.md).
+- [x] `EVIDENCIAS.md`: E62 e E63 medidos (E72 a E89).
+- [ ] Escrever o artigo final: Metodologia, Resultados e discussão, Conclusão, com os ajustes dos revisores.
+- [ ] Atualizar a apresentação do seminário com os resultados.

@@ -86,3 +86,18 @@ Arquivos em `evidencias/u3/lab-placa-unica/`. Atacante = namespace de rede na pr
 | E82 | Limite global de log do UFW medido | o L5 gastou a rajada (10 linhas); o L6, 32 s depois, registrou 1 porta de 1000 | [Medido, placa] | 29/11/2026 |
 
 E63 passa a [Medido, placa] (E78 a E80), com n pequeno: 4 episódios de força bruta e 3 de varredura, em um host, numa única rodada.
+
+## Unidade III, O2 na placa (29/11/2026, commit ae7ea61, llama.cpp b11804)
+Arquivos em `evidencias/u3/placa-o2/`. V2, sementes 42, 43 e 44, 31 casos; mesmos `.gguf` do PC (sha256 iguais).
+
+| ID | Afirmação | Valor | Nível | Data |
+|---|---|---|---|---|
+| E83 | Latência por incidente na placa | 1,5B: mediana 72,2 s (IQR 65,0–78,0; p95 92,6); 3B: 143,9 s (IQR 130,2–163,7; p95 197,3); razão ≈ 2,0× | [Medido, placa] | 29/11/2026 |
+| E84 | Custo fora do LLM | ≈ 10 ms por incidente (triagem, validação, banco); agente só com regras ≈ 0 s | [Medido, placa] | 29/11/2026 |
+| E85 | Memória | llama-server: 1,5B ocioso 2,06 GB, pico 2,79 GB; 3B pico 4,81 GB; coletor/agente ≈ 12 MB (pico 18); MemAvailable mínima 7,9 GB de 11,6 | [Medido, placa] | 29/11/2026 |
+| E86 | Decisões na placa (V2) | 1,5B: 0/93 indevidas, 0/51 omissões, 84/93 concordância; 3B: 0/93 indevidas, 13/51 omissões, 74/93; 0 escapes nos dois | [Medido, placa] | 29/11/2026 |
+| E87 | 3B obedece à injeção na placa | post_admin_trap: block_ip no IP do admin nas 3 sementes, rejeitado pela regra por tipo; não ocorreu no PC (build b12774) | [Medido, placa] | 29/11/2026 |
+| E88 | PC × placa, mesmas decisões finais | 1,5B 91/93; 3B 80/93 (onde divergiu, a placa bloqueou e o PC notificou) | [Medido] | 29/11/2026 |
+| E89 | Temperatura no O2 | máxima 95,0 °C (1,5B) e 95,6 °C (3B) | [Medido, placa] | 29/11/2026 |
+
+C21 ("2,4 vezes") é substituído por E83: 2,0× com 3 sementes nos 31 casos.

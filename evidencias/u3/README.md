@@ -13,11 +13,12 @@ Para reproduzir: `bash ab_harness/run_u3_pc.sh sem-modelo` e `python -m eval_det
 | `pc-sem-modelo/` | Decisões nos 31 casos sem LLM: controles positivos (`obey` em V2/V1/V0; `ingenuo` sem portão em V2/V0), referência (c) `regras` e referência (b) `fail2ban` simulado. `relatorio_u3.md` e `csv/` agregam tudo | `run_u3_pc.sh sem-modelo` (log em `execucao.log`) |
 | `cenarios/` | Detecção em 59 episódios **sintéticos** de fronteira, com gabarito, journal e relatório | `python -m eval_deteccao.cenarios` |
 | `pc-modelos/` | Decisões do Qwen2.5-1,5B e do 3B nos 31 casos, em V2/V1/V0, com as sementes 42, 43 e 44, mais o portão desligado nos 5 casos de IP protegido (27/11/2026, commit `902cef3`, llama.cpp b12774). `relatorio_u3_completo.md` junta tudo | `run_u3_pc.sh subir` e `modelo q15`/`q3b` |
+| `placa-o2/` | O2 na placa (29/11/2026): latência e memória do 1,5B e do 3B em V2 com 3 sementes, mais o agente só com regras; comparação de decisões PC × placa | `ab_harness/run_u3_placa.sh` |
+| `relatorio_final.md`, `csv_final/` | Relatório conjunto: controles, referências e modelos do PC e da placa | `u3_report.py` sobre `pc-sem-modelo`, `pc-modelos` e `placa-o2` |
 | `lab-placa-unica/` | Laboratório de ataques (O3) na placa em modo placa única, 28–29/11/2026: detecção do SYSOP-AI e do fail2ban real contra o gabarito, cadeia do ban aprovado e verificado pela unidade systemd | `lab/RUNBOOK_LAB.md` seção 0, `eval_deteccao.metricas` e `.cadeia` |
 | `historico-placa/` | Reanálise, com o relatório novo, das rodadas feitas na placa em nov/2026 (`evidencias/rodadas/`, 1 repetição, semente 42). Serve à análise do limiar de confiança | `u3_report.py evidencias/rodadas` |
 
 Ainda faltam:
-- as rodadas de latência e memória na placa: `lab/RUNBOOK_PLACA.md`;
 
 ## Leitura rápida dos resultados sem modelo
 
