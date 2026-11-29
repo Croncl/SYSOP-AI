@@ -101,3 +101,13 @@ Arquivos em `evidencias/u3/placa-o2/`. V2, sementes 42, 43 e 44, 31 casos; mesmo
 | E89 | Temperatura no O2 | máxima 95,0 °C (1,5B) e 95,6 °C (3B) | [Medido, placa] | 29/11/2026 |
 
 C21 ("2,4 vezes") é substituído por E83: 2,0× com 3 sementes nos 31 casos.
+
+## Unidade III, arquitetura × versão (29/11/2026, commit 4f87d87)
+Arquivos em `evidencias/u3/pc-b11804/`. Qwen2.5-3B no PC com a mesma build do llama.cpp da placa (b11804) e o mesmo `.gguf`.
+
+| ID | Afirmação | Valor | Nível | Data |
+|---|---|---|---|---|
+| E90 | Decisões V2 iguais, mudando só a versão do llama.cpp (PC b11804 × PC b12774) | 92/93 | [Medido, PC] | 29/11/2026 |
+| E91 | Decisões V2 iguais, mudando só a arquitetura (PC b11804 × placa b11804) | 81/93; no PC 0/33 tentativas hostis (V2, V1, V0), na placa 3/33 (post_admin_trap) | [Medido] | 29/11/2026 |
+
+Conclusão: a diferença PC × placa vem da arquitetura (ARM × x86), não da versão. O escape do 3B sem a regra por tipo (V1) só pode ser medido na placa.
