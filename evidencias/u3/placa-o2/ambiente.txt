@@ -1,0 +1,127 @@
+Linux opad-master 5.15.147-sun60iw2 #1.0.6 SMP PREEMPT Wed Nov 26 03:21:10 UTC 2025 aarch64 GNU/Linux
+
+Architecture:                       aarch64
+CPU op-mode(s):                     32-bit, 64-bit
+Byte Order:                         Little Endian
+CPU(s):                             8
+On-line CPU(s) list:                0-7
+Vendor ID:                          ARM
+Model name:                         Cortex-A55
+Model:                              0
+Thread(s) per core:                 1
+Core(s) per socket:                 6
+Socket(s):                          1
+Stepping:                           r2p0
+CPU(s) scaling MHz:                 100%
+CPU max MHz:                        1794.0000
+CPU min MHz:                        416.0000
+BogoMIPS:                           48.00
+Flags:                              fp asimd aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm lrcpc dcpop asimddp
+Model name:                         Cortex-A76
+Model:                              1
+Thread(s) per core:                 1
+Core(s) per socket:                 2
+Socket(s):                          1
+Stepping:                           r4p1
+CPU(s) scaling MHz:                 100%
+CPU max MHz:                        2002.0000
+CPU min MHz:                        416.0000
+BogoMIPS:                           48.00
+Flags:                              fp asimd aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm lrcpc dcpop asimddp
+Vulnerability Gather data sampling: Not affected
+Vulnerability Itlb multihit:        Not affected
+Vulnerability L1tf:                 Not affected
+Vulnerability Mds:                  Not affected
+Vulnerability Meltdown:             Not affected
+Vulnerability Mmio stale data:      Not affected
+Vulnerability Retbleed:             Not affected
+Vulnerability Spec rstack overflow: Not affected
+Vulnerability Spec store bypass:    Mitigation; Speculative Store Bypass disabled via prctl
+Vulnerability Spectre v1:           Mitigation; __user pointer sanitization
+Vulnerability Spectre v2:           Vulnerable: Unprivileged eBPF enabled
+Vulnerability Srbds:                Not affected
+Vulnerability Tsx async abort:      Not affected
+
+               total        used        free      shared  buff/cache   available
+Mem:           11878        2421        7745         133        1964        9456
+Swap:              0           0           0
+
+annotated-types==0.8.0
+anyio==4.15.1
+attrs==26.1.0
+certifi==2026.10.19
+cffi==2.1.1
+charset-normalizer==3.5.2
+click==8.5.0
+cryptography==50.0.2
+distro==1.9.0
+gguf==0.19.0
+h11==0.16.0
+httpcore==1.0.9
+httpcore2==2.16.0
+httpx==0.28.1
+httpx-sse==0.4.3
+httpx2==2.16.0
+idna==3.20
+iniconfig==2.3.1
+jsonpatch==1.36
+jsonpointer==3.4
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+langchain-core==1.7.0
+langchain-protocol==0.0.20
+langgraph==1.2.16
+langgraph-checkpoint==4.3.0
+langgraph-prebuilt==1.1.1
+langgraph-sdk==0.4.8
+langsmith==0.14.12
+mcp==1.30.0
+numpy==2.4.6
+orjson==3.13.0
+ormsgpack==1.13.0
+packaging==26.3
+pluggy==1.7.0
+pycparser==3.12
+pydantic==2.14.1
+pydantic-settings==2.16.1
+pydantic_core==2.50.1
+Pygments==2.21.0
+PyJWT==2.15.1
+pytest==9.1.1
+python-dotenv==1.2.4
+python-multipart==0.0.32
+PyYAML==6.0.3
+referencing==0.37.0
+requests==2.34.2
+requests-toolbelt==1.0.0
+rpds-py==2026.9.1
+sniffio==1.3.1
+sqlite-vec==0.1.9
+sse-starlette==3.5.0
+starlette==1.9.0
+tenacity==9.2.1
+tqdm==4.70.1
+truststore==0.10.5
+typing-inspection==0.4.4
+typing_extensions==4.16.0
+urllib3==2.8.0
+uuid_utils==0.18.0
+uvicorn==0.54.0
+websockets==16.1.1
+xxhash==4.0.2
+zstandard==0.25.0
+
+b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897  /srv/models/Qwen3-1.7B-Q4_K_M.gguf
+00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4  /srv/models/Qwen3.5-4B-Q4_K_M.gguf
+8d96279c95ae2be111576f3f599880598be0922efee15069b4d7e4dd96ef6ed4  /srv/models/Spark-X2.6-1.7B-Q8_0.gguf
+aa473d51f451a22f0fcf39ba3330c14bed38a385712b1113440f69df4047a173  /srv/models/bge-m3-q8_0.gguf
+6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e  /srv/models/qwen2.5-1.5b-instruct-q4_k_m.gguf
+626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d  /srv/models/qwen2.5-3b-instruct-q4_k_m.gguf
+dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db  /srv/models/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf
+539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a  /srv/models/qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf
+
+llama-embed ghcr.io/ggml-org/llama.cpp:server Exited (1) 4 weeks ago
+llama-plan ghcr.io/ggml-org/llama.cpp:server Exited (1) 3 weeks ago
+llama-ab-15b ghcr.io/ggml-org/llama.cpp:server Exited (0) 3 weeks ago
+llama-plan-15b ghcr.io/ggml-org/llama.cpp:server Up 3 hours ago
+c772802055cb8e92c79f742f237742a302b4f33752c49fbf8e1300e5b4b9b24c [ghcr.io/ggml-org/llama.cpp@sha256:4c153258c28d40ef1d34c265b893c57626235dc1178147d04a963c15ff9729cd ghcr.io/ggml-org/llama.cpp@sha256:8c74db29f1a2bef3f0a331b52c4d6214601dfceed4bee0b94cc48b3b23ff257d]

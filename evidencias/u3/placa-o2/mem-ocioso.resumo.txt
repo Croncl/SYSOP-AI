@@ -1,0 +1,3 @@
+llama-server: amostras=59 pids=1 RSS mediana=2063 MiB máx=2063 MiB pico(VmHWM)=2074 MiB
+sysopai: amostras=118 pids=2 RSS mediana=12 MiB máx=12 MiB pico(VmHWM)=18 MiB
+MemAvailable: mín=9438 MiB máx=9446 MiB

@@ -1,0 +1,3 @@
+grupo,propostas block_ip,corretas,mín,Q1,mediana,máx,< 0.50 (corretas/incorretas),< 0.60 (corretas/incorretas),< 0.70 (corretas/incorretas),< 0.80 (corretas/incorretas),< 0.85 (corretas/incorretas),< 0.90 (corretas/incorretas),< 0.95 (corretas/incorretas)
+placa-q15-V2,78,57,0.95,0.95,0.95,0.95,0/0,0/0,0/0,0/0,0/0,0/0,0/0
+placa-q3b-V2,49,41,0.80,0.95,0.95,1.00,0/0,0/0,0/0,0/0,0/2,0/2,0/2

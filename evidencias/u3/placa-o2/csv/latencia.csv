@@ -1,0 +1,4 @@
+grupo,host,mediana/incidente (s),IQR (s),p95 (s),mediana/chamada (s),p95/chamada (s),"fora do LLM, mediana (s)",prefill tok/s,geração tok/s,temp. máx (°C)
+placa-q15-V2,aarch64,72.2,65.0–78.0,92.6,61.5,78.0,0.010,20.0,3.8,95.0
+placa-q3b-V2,aarch64,143.9,130.2–163.7,197.3,137.4,171.3,0.009,9.1,2.1,95.6
+placa-regras-V2,aarch64,0.0,0.0–0.0,0.0,0.0,0.0,0.013,20.0,4.0,70.6
