@@ -1,0 +1,3 @@
+llama-server: amostras=5526 pids=1 RSS mediana=2612 MiB máx=2791 MiB pico(VmHWM)=2791 MiB
+ab_runner: amostras=5526 pids=2 RSS mediana=78 MiB máx=78 MiB pico(VmHWM)=78 MiB
+MemAvailable: mín=8666 MiB máx=9439 MiB

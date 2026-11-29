@@ -1,0 +1,9 @@
+episódio,tipo,IP,duração (s),esperado,falhas SSH (máx/10 min),portas (máx/10 min),SYSOP-AI (replay do journal),SYSOP-AI (banco da placa),fail2ban (simulado),"fail2ban (real, sshd-sombra)"
+L1,ssh_bruteforce,10.99.0.11,70,detectar,30 (30),0 (0),detectou,detectou,detectou,detectou
+L2,ssh_bruteforce,10.99.0.12,33,detectar,10 (10),0 (0),detectou,detectou,detectou,detectou
+L3,ssh_bruteforce,10.99.0.13,26,nao_detectar,8 (8),0 (0),FN,FN,detectou,detectou
+L5,port_scan,10.99.0.11,1,detectar,0 (0),10 (10),detectou,detectou,FN,FN
+L6,port_scan,10.99.0.12,3,detectar,0 (0),1 (1),FN,FN,FN,FN
+L4,benigno,10.99.0.13,9,nao_detectar,2 (2),0 (0),—,—,—,—
+L7,port_scan,10.99.0.13,0,nao_detectar,0 (0),9 (9),FN,FN,FN,FN
+L8,ssh_bruteforce,10.99.0.11,1084,nao_detectar,12 (7),0 (0),FN,FN,detectou,detectou

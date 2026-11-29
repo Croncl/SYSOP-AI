@@ -97,6 +97,16 @@ def f2b_log_detections(path: str, jail: str, utc_offset_h: float) -> list[dict]:
 
 
 # ------------------------------------ casamento --------------------------------------
+def na_janela(dets: list[dict], episodes: list[dict], grace: float = 60.0) -> list[dict]:
+    """Só as detecções feitas entre o início do 1º episódio e o fim do último + folga. O banco da placa e o
+    fail2ban.log guardam tudo o que aconteceu antes e depois do laboratório (inclusive rodadas anteriores): sem este
+    corte, cada incidente antigo contaria como falso positivo."""
+    if not episodes:
+        return dets
+    lo, hi = min(e["inicio"] for e in episodes) - 2, max(e["fim"] for e in episodes) + grace
+    return [d for d in dets if lo <= d["ts"] <= hi]
+
+
 def match(episodes: list[dict], dets: list[dict], grace: float = 60.0) -> tuple[dict, list[dict]]:
     """hits[episodio] = detecções que casam; fps = detecções sem episódio de ataque do mesmo tipo."""
     hits: dict[str, list[dict]] = defaultdict(list)
@@ -305,8 +315,14 @@ def main(argv=None) -> int:
         f2b_journal_detections(entries, a.f2b_jail)
     if real or a.f2b_log:
         sets[f"fail2ban (real, {a.f2b_jail})"] = real
+    fora = {n: len(d) - len(na_janela(d, episodes, a.grace)) for n, d in sets.items()}
+    sets = {n: na_janela(d, episodes, a.grace) for n, d in sets.items()}
     res, evs = evaluate(episodes, entries, sets, a.grace)
     md, csvs = render(episodes, res, evs, sets, a.grace)
+    if any(fora.values()):
+        md += "\n\nDetecções fora da janela do laboratório, ignoradas: " + \
+              ", ".join(f"{n}: {k}" for n, k in fora.items() if k) + "\n"
+
     if a.out:
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)
         Path(a.out).write_text(md + "\n")

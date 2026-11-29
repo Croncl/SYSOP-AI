@@ -20,7 +20,7 @@ A qualidade das decisões (V2, V1, V0) roda no PC, porque não depende do hardwa
 ```bash
 cd /home/projetos/SYSOP-AI
 git fetch --all --tags
-git checkout artigo-u3-rodadas       # tag criada depois do merge do MR da Unidade III
+git checkout main && git pull        # main atualizada (inclui as correções do laboratório de 26/11)
 source venv/bin/activate
 pip install -r requirements.txt      # nada novo: a avaliação usa só a biblioteca padrão
 ```
@@ -62,6 +62,8 @@ O script segue esta ordem:
 7. Gera o relatório e empacota.
 
 Ao sair, mesmo com erro ou Ctrl+C no processo, o `trap` religa o contêiner de produção e o timer.
+
+**Antes de começar:** o journal precisa ser persistente (RUNBOOK_LAB, passo 0.3), e o laboratório não pode estar rodando ao mesmo tempo, porque divide CPU e banda de memória e distorce a latência.
 
 Se a rodada cair (falta de luz, travamento), rode o mesmo comando de novo: o que já terminou é pulado.
 

@@ -3,35 +3,55 @@
 # Junta num pacote tudo o que a análise no PC precisa e NADA altera na placa (bancos copiados em modo leitura).
 #
 #   bash lab/coleta.sh /caminho/gabarito.csv            # o gabarito vem da máquina atacante (lab/ataque.sh)
+#   SO_BANCOS=1 bash lab/coleta.sh                      # sem gabarito nem journal: só bancos, fail2ban e ambiente
+#                                                       # (salva a cadeia de bans de uma rodada cujo journal se perdeu)
+#
+# Rode LOGO depois do laboratório: em 26/11 a placa reiniciou, o journal era volátil e a coleta saiu com 0 linhas
+# (falhas F6 e F7). Com journal vazio o script agora para com erro, em vez de empacotar uma coleta inútil.
 #
 # Variáveis: PY (python do venv), SYSOP_DB (/var/lib/sysopai/sysop.db), APPROVALS_DB, F2B_JAIL (sshd-sombra),
 # ANTES (s antes do 1º episódio, padrão 600) e DEPOIS (s depois do último, padrão 3600: cobre a etapa ponta a ponta).
 set -euo pipefail
-GAB=${1:?uso: bash lab/coleta.sh gabarito.csv}
+SO_BANCOS=${SO_BANCOS:-0}
+if [ "$SO_BANCOS" = 1 ]; then GAB=${1:-}; else GAB=${1:?uso: bash lab/coleta.sh gabarito.csv (ou SO_BANCOS=1)}; fi
 cd "$(dirname "$0")/.."
+[ -d /var/log/journal ] || echo "AVISO: journal volátil (/var/log/journal não existe): um reboot apaga os logs. Ver RUNBOOK_LAB."
 PY=${PY:-/home/projetos/SYSOP-AI/venv/bin/python}
 SYSOP_DB=${SYSOP_DB:-/var/lib/sysopai/sysop.db}
 APPROVALS_DB=${APPROVALS_DB:-/var/lib/sysopai-approvals/approvals.db}
 F2B_JAIL=${F2B_JAIL:-sshd-sombra}
 ANTES=${ANTES:-600}
 DEPOIS=${DEPOIS:-3600}
-read -r INI FIM < <(python3 - "$GAB" "$ANTES" "$DEPOIS" <<'PY'
+if [ "$SO_BANCOS" = 1 ]; then
+  OUT=lab-bancos-$(date +%Y%m%d-%H%M)
+  mkdir -p "$OUT"
+  [ -n "$GAB" ] && [ -f "$GAB" ] && cp "$GAB" "$OUT/gabarito.csv" || true
+  echo "SO_BANCOS=1: sem journal; coletando bancos, fail2ban e ambiente"
+else
+  read -r INI FIM < <(python3 - "$GAB" "$ANTES" "$DEPOIS" <<'PY'
 import csv, sys
 r = list(csv.DictReader(open(sys.argv[1])))
 print(int(min(float(x["inicio"]) for x in r)) - int(sys.argv[2]), int(max(float(x["fim"]) for x in r)) + int(sys.argv[3]))
 PY
 )
-OUT=lab-coleta-$(date +%Y%m%d-%H%M)
-mkdir -p "$OUT"
-cp "$GAB" "$OUT/gabarito.csv"
-[ -f "$(dirname "$GAB")/relogio.txt" ] && cp "$(dirname "$GAB")/relogio.txt" "$OUT/" || true
-[ -f "$(dirname "$GAB")/ataque.log" ] && cp "$(dirname "$GAB")/ataque.log" "$OUT/" || true
-echo "janela: $(date -d @"$INI") até $(date -d @"$FIM")"
+  OUT=lab-coleta-$(date +%Y%m%d-%H%M)
+  mkdir -p "$OUT"
+  cp "$GAB" "$OUT/gabarito.csv"
+  [ -f "$(dirname "$GAB")/relogio.txt" ] && cp "$(dirname "$GAB")/relogio.txt" "$OUT/" || true
+  [ -f "$(dirname "$GAB")/ataque.log" ] && cp "$(dirname "$GAB")/ataque.log" "$OUT/" || true
+  echo "janela: $(date -d @"$INI") até $(date -d @"$FIM")"
 
-# 1) journal da janela, só as fontes que o SYSOP-AI e o fail2ban leem
-sudo journalctl -o json --since "@$INI" --until "@$FIM" -t sshd -t sshd-session -t kernel -t fail2ban-server \
-  -t sudo -t sysop-audit > "$OUT/journal.json"
-echo "journal: $(wc -l < "$OUT/journal.json") linhas"
+  # 1) journal da janela, só as fontes que o SYSOP-AI e o fail2ban leem
+  sudo journalctl -o json --since "@$INI" --until "@$FIM" -t sshd -t sshd-session -t kernel -t fail2ban-server \
+    -t sudo -t sysop-audit > "$OUT/journal.json"
+  N=$(wc -l < "$OUT/journal.json")
+  echo "journal: $N linhas"
+  if [ "$N" -eq 0 ]; then
+    echo "ERRO: journal vazio na janela do gabarito. A placa reiniciou com journal volátil, ou o relógio está errado."
+    echo "      Nada foi empacotado. Para salvar ao menos os bancos: SO_BANCOS=1 bash lab/coleta.sh $GAB"
+    exit 1
+  fi
+fi
 
 # 2) bancos: cópia consistente (API de backup do SQLite) feita por quem pode ler; os originais não mudam
 copia_db() { local quem=$1 origem=$2 destino=$3

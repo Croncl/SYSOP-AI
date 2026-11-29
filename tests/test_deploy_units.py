@@ -31,10 +31,19 @@ def test_coletor_nao_ganha_privilegios_e_so_escreve_na_pasta_do_servico():
     assert "sudo" not in s["ExecStart"]
 
 
+# Diretivas que, num serviço de usuário comum, ligam NoNewPrivileges IMPLICITAMENTE (systemd.exec). Com elas o
+# 'sudo' do ban falha mesmo sem NoNewPrivileges escrito na unidade (falha F5 do laboratório de 26/11/2026).
+IMPLICAM_NNP = ("SystemCallFilter", "SystemCallArchitectures", "RestrictAddressFamilies", "RestrictNamespaces",
+                "PrivateDevices", "ProtectKernelTunables", "ProtectKernelModules", "ProtectKernelLogs", "ProtectClock",
+                "MemoryDenyWriteExecute", "RestrictRealtime", "RestrictSUIDSGID", "DynamicUser", "LockPersonality")
+
+
 def test_agente_precisa_do_sudo_logo_nao_usa_no_new_privileges():
     s = unit("sysopai-agent.service")["Service"]
     assert s["Type"] == "oneshot" and "NoNewPrivileges" not in s       # sudo é setuid: seria bloqueado
     assert s["ProtectHome"] == "read-only" and s["ProtectSystem"] in ("full", "strict")
+    implicitas = sorted(set(IMPLICAM_NNP) & set(s))
+    assert implicitas == [], f"ligam NoNewPrivileges implicitamente e quebram o sudo do ban: {implicitas}"
 
 
 def test_agente_sem_llm_nao_consome_incidentes():

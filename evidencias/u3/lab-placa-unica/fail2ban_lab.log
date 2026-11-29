@@ -1,0 +1,145 @@
+2026-11-28 23:20:24,872 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.99 - 2026-11-28 23:20:24
+2026-11-28 23:20:24,873 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.99 - 2026-11-28 23:20:24
+2026-11-28 23:23:02,400 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:02
+2026-11-28 23:23:02,403 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:02
+2026-11-28 23:23:04,606 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:04
+2026-11-28 23:23:04,609 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:04
+2026-11-28 23:23:07,014 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:06
+2026-11-28 23:23:07,017 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:06
+2026-11-28 23:23:09,421 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:09
+2026-11-28 23:23:09,424 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:09
+2026-11-28 23:23:12,035 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:11
+2026-11-28 23:23:12,036 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:11
+2026-11-28 23:23:12,239 fail2ban.actions        [1202]: NOTICE  [sshd-sombra] Ban 10.99.0.11
+2026-11-28 23:23:14,044 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:14
+2026-11-28 23:23:14,051 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:14
+2026-11-28 23:23:16,660 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:16
+2026-11-28 23:23:16,662 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:16
+2026-11-28 23:23:18,665 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:18
+2026-11-28 23:23:18,669 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:18
+2026-11-28 23:23:21,075 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:20
+2026-11-28 23:23:21,077 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:20
+2026-11-28 23:23:23,282 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:23
+2026-11-28 23:23:23,284 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:23
+2026-11-28 23:23:23,460 fail2ban.actions        [1202]: NOTICE  [sshd-sombra] 10.99.0.11 already banned
+2026-11-28 23:23:25,890 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:25
+2026-11-28 23:23:25,892 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:25
+2026-11-28 23:23:27,896 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:27
+2026-11-28 23:23:27,899 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:27
+2026-11-28 23:23:30,303 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:30
+2026-11-28 23:23:30,306 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:30
+2026-11-28 23:23:32,910 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:32
+2026-11-28 23:23:32,913 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:32
+2026-11-28 23:23:34,917 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:34
+2026-11-28 23:23:34,920 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:34
+2026-11-28 23:23:35,466 fail2ban.actions        [1202]: NOTICE  [sshd-sombra] 10.99.0.11 already banned
+2026-11-28 23:23:37,527 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:37
+2026-11-28 23:23:37,528 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:37
+2026-11-28 23:23:39,531 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:39
+2026-11-28 23:23:39,534 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:39
+2026-11-28 23:23:42,135 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:41
+2026-11-28 23:23:42,140 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:41
+2026-11-28 23:23:44,141 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:44
+2026-11-28 23:23:44,146 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:44
+2026-11-28 23:23:46,551 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:46
+2026-11-28 23:23:46,554 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:46
+2026-11-28 23:23:46,673 fail2ban.actions        [1202]: NOTICE  [sshd-sombra] 10.99.0.11 already banned
+2026-11-28 23:23:48,761 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:48
+2026-11-28 23:23:48,766 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:48
+2026-11-28 23:23:51,172 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:51
+2026-11-28 23:23:51,376 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:51
+2026-11-28 23:23:53,382 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:53
+2026-11-28 23:23:53,384 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:53
+2026-11-28 23:23:55,790 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:55
+2026-11-28 23:23:55,795 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:55
+2026-11-28 23:23:57,997 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:23:57
+2026-11-28 23:23:58,002 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:23:57
+2026-11-28 23:23:58,679 fail2ban.actions        [1202]: NOTICE  [sshd-sombra] 10.99.0.11 already banned
+2026-11-28 23:24:00,401 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:24:00
+2026-11-28 23:24:00,410 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:24:00
+2026-11-28 23:24:02,605 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:24:02
+2026-11-28 23:24:02,616 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:24:02
+2026-11-28 23:24:05,011 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:24:04
+2026-11-28 23:24:05,023 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:24:04
+2026-11-28 23:24:07,221 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:24:07
+2026-11-28 23:24:07,228 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:24:07
+2026-11-28 23:24:09,629 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:24:09
+2026-11-28 23:24:09,633 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:24:09
+2026-11-28 23:24:09,885 fail2ban.actions        [1202]: NOTICE  [sshd-sombra] 10.99.0.11 already banned
+2026-11-28 23:24:11,836 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.12 - 2026-11-28 23:24:11
+2026-11-28 23:24:11,839 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.12 - 2026-11-28 23:24:11
+2026-11-28 23:24:15,244 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.12 - 2026-11-28 23:24:15
+2026-11-28 23:24:15,249 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.12 - 2026-11-28 23:24:15
+2026-11-28 23:24:18,656 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.12 - 2026-11-28 23:24:18
+2026-11-28 23:24:18,660 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.12 - 2026-11-28 23:24:18
+2026-11-28 23:24:21,864 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.12 - 2026-11-28 23:24:21
+2026-11-28 23:24:21,869 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.12 - 2026-11-28 23:24:21
+2026-11-28 23:24:25,271 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.12 - 2026-11-28 23:24:25
+2026-11-28 23:24:25,273 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.12 - 2026-11-28 23:24:25
+2026-11-28 23:24:25,893 fail2ban.actions        [1202]: NOTICE  [sshd-sombra] Ban 10.99.0.12
+2026-11-28 23:24:28,477 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.12 - 2026-11-28 23:24:28
+2026-11-28 23:24:28,480 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.12 - 2026-11-28 23:24:28
+2026-11-28 23:24:31,882 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.12 - 2026-11-28 23:24:31
+2026-11-28 23:24:31,886 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.12 - 2026-11-28 23:24:31
+2026-11-28 23:24:35,089 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.12 - 2026-11-28 23:24:35
+2026-11-28 23:24:35,100 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.12 - 2026-11-28 23:24:35
+2026-11-28 23:24:38,506 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.12 - 2026-11-28 23:24:38
+2026-11-28 23:24:38,510 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.12 - 2026-11-28 23:24:38
+2026-11-28 23:24:41,916 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.12 - 2026-11-28 23:24:41
+2026-11-28 23:24:41,921 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.12 - 2026-11-28 23:24:41
+2026-11-28 23:24:42,117 fail2ban.actions        [1202]: NOTICE  [sshd-sombra] 10.99.0.12 already banned
+2026-11-28 23:24:45,126 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.13 - 2026-11-28 23:24:45
+2026-11-28 23:24:45,131 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.13 - 2026-11-28 23:24:45
+2026-11-28 23:24:48,535 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.13 - 2026-11-28 23:24:48
+2026-11-28 23:24:48,539 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.13 - 2026-11-28 23:24:48
+2026-11-28 23:24:51,741 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.13 - 2026-11-28 23:24:51
+2026-11-28 23:24:51,745 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.13 - 2026-11-28 23:24:51
+2026-11-28 23:24:55,149 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.13 - 2026-11-28 23:24:55
+2026-11-28 23:24:55,272 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.13 - 2026-11-28 23:24:55
+2026-11-28 23:24:58,473 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.13 - 2026-11-28 23:24:58
+2026-11-28 23:24:58,480 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.13 - 2026-11-28 23:24:58
+2026-11-28 23:24:58,725 fail2ban.actions        [1202]: NOTICE  [sshd-sombra] Ban 10.99.0.13
+2026-11-28 23:25:01,677 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.13 - 2026-11-28 23:25:01
+2026-11-28 23:25:01,687 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.13 - 2026-11-28 23:25:01
+2026-11-28 23:25:05,082 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.13 - 2026-11-28 23:25:04
+2026-11-28 23:25:05,095 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.13 - 2026-11-28 23:25:04
+2026-11-28 23:25:08,288 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.13 - 2026-11-28 23:25:08
+2026-11-28 23:25:08,302 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.13 - 2026-11-28 23:25:08
+2026-11-28 23:34:09,186 fail2ban.actions        [1202]: NOTICE  [sshd-sombra] Unban 10.99.0.11
+2026-11-28 23:34:41,224 fail2ban.actions        [1202]: NOTICE  [sshd-sombra] Unban 10.99.0.12
+2026-11-28 23:34:58,447 fail2ban.actions        [1202]: NOTICE  [sshd-sombra] Unban 10.99.0.13
+2026-11-28 23:36:11,747 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.13 - 2026-11-28 23:36:11
+2026-11-28 23:36:11,747 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.13 - 2026-11-28 23:36:11
+2026-11-28 23:36:16,359 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.13 - 2026-11-28 23:36:15
+2026-11-28 23:36:16,361 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.13 - 2026-11-28 23:36:15
+2026-11-28 23:47:20,802 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:47:20
+2026-11-28 23:47:20,806 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:47:20
+2026-11-28 23:48:51,069 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:48:51
+2026-11-28 23:48:51,071 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:48:51
+2026-11-28 23:50:21,740 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:50:21
+2026-11-28 23:50:21,743 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:50:21
+2026-11-28 23:51:51,809 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:51:51
+2026-11-28 23:51:51,811 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:51:51
+2026-11-28 23:53:22,079 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:53:21
+2026-11-28 23:53:22,080 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:53:21
+2026-11-28 23:53:22,129 fail2ban.actions        [1202]: NOTICE  [sshd-sombra] Ban 10.99.0.11
+2026-11-28 23:54:52,339 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:54:52
+2026-11-28 23:54:52,342 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:54:52
+2026-11-28 23:56:22,791 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:56:22
+2026-11-28 23:56:22,803 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:56:22
+2026-11-28 23:57:53,064 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:57:52
+2026-11-28 23:57:53,066 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:57:52
+2026-11-28 23:59:23,536 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-28 23:59:23
+2026-11-28 23:59:23,536 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-28 23:59:23
+2026-11-29 00:00:53,603 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-29 00:00:53
+2026-11-29 00:00:53,605 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-29 00:00:53
+2026-11-29 00:00:54,343 fail2ban.actions        [1202]: WARNING [sshd-sombra] 10.99.0.11 already banned
+2026-11-29 00:02:23,874 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-29 00:02:23
+2026-11-29 00:02:23,876 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-29 00:02:23
+2026-11-29 00:03:54,528 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.11 - 2026-11-29 00:03:54
+2026-11-29 00:03:54,531 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.11 - 2026-11-29 00:03:54
+2026-11-29 00:10:53,216 fail2ban.actions        [1202]: NOTICE  [sshd-sombra] Unban 10.99.0.11
+2026-11-29 00:17:27,475 fail2ban.actions        [1202]: NOTICE  [sshd] Ban 10.99.0.11
+2026-11-29 00:17:55,428 fail2ban.filter         [1202]: INFO    [sshd-sombra] Found 10.99.0.12 - 2026-11-29 00:17:55
+2026-11-29 00:17:55,428 fail2ban.filter         [1202]: INFO    [sshd] Found 10.99.0.12 - 2026-11-29 00:17:55
+2026-11-29 00:18:02,201 fail2ban.actions        [1202]: NOTICE  [sshd] Unban 10.99.0.11

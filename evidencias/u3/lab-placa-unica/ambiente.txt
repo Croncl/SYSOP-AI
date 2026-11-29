@@ -1,0 +1,69 @@
+== data e relógio
+Sun Nov 29 00:18:16 -03 2026
+1795922296.075587827
+                Time zone: America/Sao_Paulo (-03, -0300)
+System clock synchronized: yes
+              NTP service: active
+== sistema
+Linux opad-master 5.15.147-sun60iw2 #1.0.6 SMP PREEMPT Wed Nov 26 03:21:10 UTC 2025 aarch64 GNU/Linux
+               total        used        free      shared  buff/cache   available
+Mem:           11878        2375        7791          93        1923        9502
+Swap:              0           0           0
+== código
+acdcf80f6ec797c23ad871a1ee725d04db4779a0
+artigo-u3-base-36-gacdcf80
+?? lab-20261128-2322/
+?? lab-20261128-2323/
+?? lab-bancos-20261128-2308.tar.gz
+?? lab-bancos-20261128-2308.tar.gz.sha256
+?? lab-bancos-20261128-2308/
+?? lab-coleta-20261129-0009.tar.gz
+?? lab-coleta-20261129-0009.tar.gz.sha256
+?? lab-coleta-20261129-0009/
+?? lab-coleta-20261129-0018/
+== sshd
+maxauthtries 6
+passwordauthentication yes
+kbdinteractiveauthentication no
+usedns no
+loglevel INFO
+maxstartups 10:30:100
+== ufw
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), allow (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    10.10.0.0/24              
+10250/tcp                  ALLOW IN    10.10.0.0/24              
+8472/udp                   ALLOW IN    10.10.0.0/24              
+Anywhere                   ALLOW IN    10.42.0.0/16              
+Anywhere                   ALLOW IN    10.43.0.0/16              
+22/tcp                     ALLOW IN    192.168.0.0/24            
+6443/tcp                   ALLOW IN    10.10.0.0/24              
+53/tcp                     ALLOW IN    10.10.0.0/24              
+53/udp                     ALLOW IN    10.10.0.0/24              
+123/udp                    ALLOW IN    10.10.0.0/24              
+4000/tcp                   ALLOW IN    10.10.0.0/24              
+4000/tcp                   ALLOW IN    192.168.0.0/24            
+22/tcp                     ALLOW IN    Anywhere                  
+-A ufw-after-logging-input -m limit --limit 3/min --limit-burst 10 -j LOG --log-prefix "[UFW BLOCK] "
+-A ufw-logging-allow -m limit --limit 3/min --limit-burst 10 -j LOG --log-prefix "[UFW ALLOW] "
+-A ufw-logging-deny -m conntrack --ctstate INVALID -m limit --limit 3/min --limit-burst 10 -j RETURN
+-A ufw-logging-deny -m limit --limit 3/min --limit-burst 10 -j LOG --log-prefix "[UFW BLOCK] "
+-A ufw-not-local -m limit --limit 3/min --limit-burst 10 -j ufw-logging-deny
+-A ufw-user-limit -m limit --limit 3/min -j LOG --log-prefix "[UFW LIMIT BLOCK] "
+== redes protegidas (banco do agente)
+['10.10.0.0/24', '100.64.0.0/10', '127.0.0.0/8', '192.168.0.1/32', '::1/128', 'fd7a:115c:a1e0::/48']
+== llama-server
+{"default_generation_settings":{"params":{"seed":4294967295,"temperature":0.800000011920929,"dynatemp_range":0.0,"dynatemp_exponent":1.0,"top_k":40,"top_p":0.949999988079071,"min_p":0.05000000074505806,"top_n_sigma":-1.0,"xtc_probability":0.0,"xtc_threshold":0.10000000149011612,"typical_p":1.0,"repeat_last_n":64,"repeat_penalty":1.0,"presence_penalty":0.0,"frequency_penalty":0.0,"dry_multiplier":0.0,"dry_base":1.75,"dry_allowed_length":2,"dry_penalty_last_n":64,"mirostat":0,"mirostat_tau":5.0,"mirostat_eta":0.10000000149011612,"adaptive_target":-1.0,"adaptive_decay":0.8999999761581421,"max_tokens":-1,"n_predict":-1,"n_keep":0,"n_discard":0,"ignore_eos":false,"stream":false,"n_probs":0,"min_keep":0,"chat_format":"Content-only","reasoning_format":"none","reasoning_in_content":false,"generation_prompt":"","samplers":["penalties","dry","top_n_sigma","top_k","typ_p","top_p","min_p","xtc","temperature"],"speculative.types":"none","timings_per_token":false,"post_sampling_probs":false,"backend_sampling":false,"lora":[]},"n_ctx":2048},"total_slots":1,"model_alias":"react","model_ftype":"Q4_K - Medium","model_path":"/models/qwen2.5-1.5b-instruct-q4_k_m.gguf","modalities":{"vision":false,"video":false,"audio":false},"media_marker":"<__media_D7f9LBkz1ACFhPJSaZzgNBGh8Tu1r7Dn__>","endpoint_slots":true,"endpoint_props":false,"endpoint_metrics":false,"ui":true,"ui_settings":{},"chat_template":"{%- if tools %}\n    {{- '<|im_start|>system\\n' }}\n    {%- if messages[0]['role'] == 'system' %}\n        {{- messages[0]['content'] }}\n    {%- else %}\n        {{- 'You are Qwen, created by Alibaba Cloud. You are a helpful assistant.' }}\n    {%- endif %}\n    {{- \"\\n\\n# Tools\\n\\nYou may call one or more functions to assist with the user query.\\n\\nYou are provided with function signatures within <tools></tools> XML tags:\\n<tools>\" }}\n    {%- for tool in tools %}\n        {{- \"\\n\" }}\n        {{- tool | tojson }}\n    {%- endfor %}\n    {{- \"\\n</tools>\\n\\nFor each function
+== processos do sysop (RSS em KiB)
+    PID   RSS     ELAPSED CMD
+  79148 18224    01:05:14 /home/projetos/SYSOP-AI/venv/bin/python /home/projetos/SYSOP-AI/sysopai/collector.py
+  79149 11440    01:05:14 journalctl -f -o json --no-pager --after-cursor=s=a4438b0d059a4939abc6c0a2273df3eb;i=38bb6;b=39b1459cf46b49cba2d0d6852e5ccc38;m=18b76ffc2;t=66160d50b1e3e;x=472161a0e8d220ab
+== unidades
+MemoryCurrent=14663680 ActiveState=active  sysopai-collector.service
+MemoryCurrent=[not set] ActiveState=inactive  sysopai-agent.service
+ActiveState=inactive  sysopai-agent.timer

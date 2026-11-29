@@ -17,9 +17,10 @@ TimeoutStartSec=30min
 PrivateTmp=true
 ProtectSystem=full
 ProtectHome=read-only
-ProtectKernelTunables=true
-ProtectKernelModules=true
 ProtectControlGroups=true
-RestrictRealtime=true
-LockPersonality=true
 MemoryMax=512M
+# NÃO usar aqui: ProtectKernelTunables, ProtectKernelModules, ProtectKernelLogs, ProtectClock, RestrictRealtime,
+# LockPersonality, RestrictSUIDSGID, RestrictAddressFamilies, RestrictNamespaces, PrivateDevices, SystemCallFilter,
+# SystemCallArchitectures, MemoryDenyWriteExecute, DynamicUser. Para um serviço de usuário comum o systemd LIGA
+# NoNewPrivileges implicitamente quando qualquer uma delas aparece (systemd.exec), e aí o 'sudo' (setuid) do ban
+# falha com "no new privileges" mesmo com NoNewPrivileges=no num drop-in (falha F5 do laboratório de 26/11/2026).

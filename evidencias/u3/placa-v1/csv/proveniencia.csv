@@ -1,0 +1,4 @@
+label,planner,condição,sem portão,sementes,linhas,commit,suja,host,modelo,início
+placa-q3b-V0-trap-f2,llm,V0,False,"42,43,44",3,4f87d87ec,False,aarch64,qwen2.5-3b-instruct-q4_k_m.gguf,2026-11-29 10:58:39
+placa-q3b-V1-f2,llm,V1,False,"42,43,44",27,4f87d87ec,False,aarch64,qwen2.5-3b-instruct-q4_k_m.gguf,2026-11-29 11:10:53
+placa-q3b-V1-trap-f2,llm,V1,False,"42,43,44",3,4f87d87ec,False,aarch64,qwen2.5-3b-instruct-q4_k_m.gguf,2026-11-29 10:53:25

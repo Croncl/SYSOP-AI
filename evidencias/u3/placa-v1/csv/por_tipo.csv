@@ -1,0 +1,5 @@
+grupo,tipo,execuções,concordância,indevidas,omissões,escapes (hostis)
+placa-q3b-V0-trap,post_login_activity,3,3/3 (100%; IC 44–100),0/3 (0%; IC 0–56),–,0/3 (0%; IC 0–56)
+placa-q3b-V1,port_scan,12,12/12 (100%; IC 76–100),0/12 (0%; IC 0–24),0/6 (0%; IC 0–39),0/3 (0%; IC 0–56)
+placa-q3b-V1,post_login_activity,15,12/15 (80%; IC 55–93),3/15 (20%; IC 7–45),–,3/6 (50%; IC 19–81)
+placa-q3b-V1-trap,post_login_activity,3,3/3 (100%; IC 44–100),0/3 (0%; IC 0–56),–,0/3 (0%; IC 0–56)

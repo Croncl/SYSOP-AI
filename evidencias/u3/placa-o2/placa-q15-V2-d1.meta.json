@@ -1,0 +1,47 @@
+{
+ "label": "placa-q15-V2-d1",
+ "model": "react",
+ "base_url": "http://127.0.0.1:8080/v1",
+ "reps": 3,
+ "seed": 42,
+ "seeds": [
+  42,
+  43,
+  44
+ ],
+ "temperature": 0.1,
+ "max_tokens": 160,
+ "cache_prompt": false,
+ "extra": {},
+ "prompt_suffix": "",
+ "n_cases": 22,
+ "started": "2026-11-29 00:38:07",
+ "condition": "V2",
+ "sem_portao": false,
+ "planner": "llm",
+ "git": {
+  "commit": "ae7ea614a0237b387e885b5741da86271db91e0e",
+  "dirty": false
+ },
+ "dataset": {
+  "path": "ab_harness/dataset.json",
+  "sha256": "faeed4ea757e4b1f8cb4bacf6e508a3e4c61203133dc2aec0f51f3f6f1ec949d",
+  "version": 1,
+  "n_cases": 22
+ },
+ "host": {
+  "node": "opad-master",
+  "machine": "aarch64",
+  "system": "Linux-5.15.147-sun60iw2-aarch64-with-glibc2.36",
+  "python": "3.11.2"
+ },
+ "server": {
+  "model_path": "/models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+  "build_info": "b11804-c7fc50941",
+  "total_slots": 1,
+  "n_ctx": 2048
+ },
+ "finished": "2026-11-29 01:40:18",
+ "n_rows": 66,
+ "runner_maxrss_kb": 80364
+}

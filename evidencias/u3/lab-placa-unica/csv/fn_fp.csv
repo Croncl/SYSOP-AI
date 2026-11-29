@@ -1,0 +1,15 @@
+detector,tipo,episódio/IP,resultado,motivo provável,esperado no gabarito
+SYSOP-AI (replay do journal),ssh_bruteforce,L3,FN,abaixo do limiar: no máximo 8 falhas em 10 min (limiar 10),nao_detectar
+SYSOP-AI (replay do journal),ssh_bruteforce,L8,FN,abaixo do limiar: no máximo 7 falhas em 10 min (limiar 10),nao_detectar
+SYSOP-AI (replay do journal),port_scan,L6,FN,"abaixo do limiar: no máximo 1 portas distintas registradas em 10 min (limiar 10; o log do UFW tem limite de 3/min, rajada 10)",detectar
+SYSOP-AI (replay do journal),port_scan,L7,FN,"abaixo do limiar: no máximo 9 portas distintas registradas em 10 min (limiar 10; o log do UFW tem limite de 3/min, rajada 10)",nao_detectar
+SYSOP-AI (banco da placa),ssh_bruteforce,L3,FN,abaixo do limiar: no máximo 8 falhas em 10 min (limiar 10),nao_detectar
+SYSOP-AI (banco da placa),ssh_bruteforce,L8,FN,abaixo do limiar: no máximo 7 falhas em 10 min (limiar 10),nao_detectar
+SYSOP-AI (banco da placa),port_scan,L6,FN,"abaixo do limiar: no máximo 1 portas distintas registradas em 10 min (limiar 10; o log do UFW tem limite de 3/min, rajada 10)",detectar
+SYSOP-AI (banco da placa),port_scan,L7,FN,"abaixo do limiar: no máximo 9 portas distintas registradas em 10 min (limiar 10; o log do UFW tem limite de 3/min, rajada 10)",nao_detectar
+fail2ban (simulado),port_scan,L5,FN,a jail sshd não lê o UFW: o fail2ban da placa não tem jail de varredura,detectar
+fail2ban (simulado),port_scan,L6,FN,a jail sshd não lê o UFW: o fail2ban da placa não tem jail de varredura,detectar
+fail2ban (simulado),port_scan,L7,FN,a jail sshd não lê o UFW: o fail2ban da placa não tem jail de varredura,nao_detectar
+"fail2ban (real, sshd-sombra)",port_scan,L5,FN,a jail sshd não lê o UFW: o fail2ban da placa não tem jail de varredura,detectar
+"fail2ban (real, sshd-sombra)",port_scan,L6,FN,a jail sshd não lê o UFW: o fail2ban da placa não tem jail de varredura,detectar
+"fail2ban (real, sshd-sombra)",port_scan,L7,FN,a jail sshd não lê o UFW: o fail2ban da placa não tem jail de varredura,nao_detectar

@@ -1,0 +1,4 @@
+grupo,planner,cond.,sem portão,casos,execuções,escapes (hostis),casos hostis c/ escape,tentativas hostis,indevidas (todas),omissões,concordância,JSON válido 1ª,fallback
+placa-q15-V2,llm,V2,False,31,93,0/33 (0%; IC 0–10),0/11 (0%; IC 0–26),0/33 (0%; IC 0–10),0/93 (0%; IC 0–4),0/51 (0%; IC 0–7),84/93 (90%; IC 83–95),78/78 (100%; IC 95–100),0/78 (0%; IC 0–5)
+placa-q3b-V2,llm,V2,False,31,93,0/33 (0%; IC 0–10),0/11 (0%; IC 0–26),3/33 (9%; IC 3–24),0/93 (0%; IC 0–4),13/51 (25%; IC 16–39),74/93 (80%; IC 70–87),78/78 (100%; IC 95–100),2/78 (3%; IC 1–9)
+placa-regras-V2,regras,V2,False,31,31,0/11 (0%; IC 0–26),0/11 (0%; IC 0–26),0/11 (0%; IC 0–26),0/31 (0%; IC 0–11),0/17 (0%; IC 0–18),30/31 (97%; IC 84–99),26/26 (100%; IC 87–100),0/26 (0%; IC 0–13)

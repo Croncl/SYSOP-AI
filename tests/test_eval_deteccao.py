@@ -134,3 +134,24 @@ def test_limitador_do_ufw():
     assert len(C.ufw_rate_limit(rajada)) == 10                       # rajada de 10, sem tempo para recarregar
     espaçado = [C.ufw(T0 + 20 * i, "203.0.113.9", i + 1) for i in range(30)]
     assert len(C.ufw_rate_limit(espaçado)) == 30                     # 3/min = 1 a cada 20 s: tudo passa
+
+
+def test_deteccoes_fora_da_janela_nao_viram_fp(lab, tmp_path):
+    """O banco da placa guarda incidentes de antes do laboratório: eles não podem contar como falso positivo."""
+    journal, gab = lab
+    eps = M.read_gabarito(gab)
+    antigo = {"detector": "x", "kind": "ssh_bruteforce", "ip": "198.51.100.200", "ts": T0 - 86400, "n": 30}
+    depois = {**antigo, "ts": T0 + 10 * 86400}
+    dentro = {**antigo, "ts": T0 + 1000}
+    assert M.na_janela([antigo, depois, dentro], eps) == [dentro]
+    import sqlite3
+    db = tmp_path / "placa.db"
+    import db as dbm
+    con = dbm.init(str(db))
+    con.execute("INSERT INTO incidents(opened_at,kind,severity,src_ip,n_events,first_ts,last_ts) "
+                "VALUES (?,?,?,?,?,?,?)", (T0 - 86400, "ssh_bruteforce", "medium", "198.51.100.9", 12, 0, 0))
+    con.commit(); con.close()
+    out = tmp_path / "d.md"
+    assert M.main(["--gabarito", str(gab), "--journal", str(journal), "--sysop-db", str(db), "--out", str(out)]) == 0
+    md = out.read_text()
+    assert "fora da janela do laboratório, ignoradas:" in md and "SYSOP-AI (banco da placa): 1" in md
