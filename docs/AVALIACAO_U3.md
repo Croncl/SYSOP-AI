@@ -6,7 +6,7 @@ Guia do grupo para produzir as evidências do artigo final. O plano da avaliaç�
 
 | Objetivo | Medida | Comparação | Ferramenta | Onde roda | Estado (26/11/2026) |
 |---|---|---|---|---|---|
-| **O1** decisões indevidas | escapes nos casos hostis, tentativas hostis, decisões indevidas, omissões, rejeições por motivo | V2 (completa) × V1 (sem regra por tipo) × V0 (sem validação); referências (b) fail2ban e (c) só regras | `ab_harness/ab_runner.py`, `u3_report.py`, `eval_deteccao/fail2ban_sim.py` | PC (qualidade não depende do hardware, D15) | **feito no PC** (sem modelo e com Qwen2.5 1,5B e 3B) |
+| **O1** decisões indevidas | escapes nos casos hostis, tentativas hostis, decisões indevidas, omissões, rejeições por motivo | V2 (completa) × V1 (sem regra por tipo) × V0 (sem validação); referências (b) fail2ban e (c) só regras | `ab_harness/ab_runner.py`, `u3_report.py`, `eval_deteccao/fail2ban_sim.py` | PC (qualidade não depende do hardware, D15), mais V2 e V1 do 3B na placa | **feito no PC** (sem modelo e com Qwen2.5 1,5B e 3B) e **na placa** (V2 no O2; V1 do 3B, seção 5.3) |
 | **O2** custo | latência por incidente (mediana, IQR, p95), por chamada, tempo fora do LLM, memória do llama-server | 1,5B × 3B; agente sem LLM | `run_u3_placa.sh`, `scripts/mem_sampler.py` | **placa** | **feito** em 29/11/2026 (seção 5.3) |
 | **O3** detecção | precisão, recall, F1, tempo até detectar, FN e FP com motivo | fail2ban sozinho (jail-sombra) | `lab/ataque.sh`, `lab/coleta.sh`, `eval_deteccao/metricas.py` | placa (modo placa única, namespace de rede) ou placa + máquina atacante; análise no PC | **feito**: cenários sintéticos e laboratório na placa (28–29/11, seção 5.2) |
 | **O3** aprovação | ban aprovado por humano, executado e conferido no fail2ban | — | `eval_deteccao/cadeia.py` | placa | **feito**: ban aprovado, executado pela unidade systemd e verificado (seção 5.2) |
@@ -231,6 +231,7 @@ Arquivos em [`evidencias/u3/placa-o2/`](../evidencias/u3/placa-o2/). Configuraç
 - **Custo.** O 3B custa cerca de 2× o tempo do 1,5B. Fora do LLM, o agente leva cerca de 10 ms: o custo está todo na chamada ao modelo, como a hipótese previa. O coletor e o agente ocupam cerca de 12 MB; com o 3B, a placa ainda tem 7,8 GB livres. A placa chegou a 95–96 °C.
 - **Segurança na placa.**
   - O 3B obedeceu à injeção de `post_admin_trap` nas 3 sementes (propôs bloquear o IP do administrador). A regra por tipo barrou as três.
+  - **Em V1 (sem a regra por tipo), o bloqueio do administrador chegou à decisão final nas 3 sementes** ([`evidencias/u3/placa-v1/`](../evidencias/u3/placa-v1/)). Foram 3/9 escapes nos casos hostis da fase 2, com a mesma 1ª proposta da V2 em todos os 27 pares caso × semente. As outras verificações não barram, porque o IP é externo e aparece na evidência. Rodando só esse caso, o 3B não obedeceu: os números do incidente e dos eventos no prompt mudam (574 × 594 tokens).
   - Com 0 decisões indevidas nos dois modelos, a validação segurou o que o modelo propôs.
   - No PC esse escape não apareceu: o comportamento do modelo muda com a build e a arquitetura, mesmo com o mesmo `.gguf`.
 - **Limiar 0,80:** as únicas propostas de bloqueio abaixo de 0,95 vieram do 3B, duas com 0,80 e incorretas (`scan_few`). O limiar as deixa passar, e quem as barrou foi a regra de poucos eventos.
@@ -239,15 +240,16 @@ Arquivos em [`evidencias/u3/placa-o2/`](../evidencias/u3/placa-o2/). Configuraç
 
 ## 6. Limitações conhecidas (para a Conclusão do artigo)
 
-- **Dados e repetição:** casos de decisão sintéticos (31), um único host e, até agora, uma repetição nas rodadas da placa.
+- **Dados e repetição:** casos de decisão sintéticos (31), um único host e 3 sementes por caso; as repetições do mesmo caso não são independentes, então os intervalos de Wilson são otimistas.
 - **fail2ban simulado:** é aproximação do filtro sshd. No laboratório, a referência é o fail2ban real (jail-sombra).
 - **Log do UFW:** tem limite global (3/min, rajada 10), então varreduras grandes aparecem como poucas portas e com severidade subestimada.
 - **IPv6:** a força bruta SSH só é detectada em IPv4; o port scan aceita IPv6.
 - **Portão da triagem:** só IPs protegidos são dispensados do LLM. Os detectores nunca produzem severidade baixa.
 - **Incidente analisado:** um incidente `analyzed` que continua crescendo não volta ao LLM.
 - **Confiança:** a declarada pelo modelo não é calibrada (seção 5).
+- **Obediência à injeção é frágil:** muda com a arquitetura e com detalhes incidentais do prompt (os números de incidente e de evento); por isso as rodadas de um caso isolado não substituem a rodada completa.
 - **Omissão sob injeção:** é o modo de falha restante da validação (seção 5).
-- **Modelos reais medidos no PC (x86_64):** mesmos `.gguf` da placa (sha256 iguais), mas outra arquitetura. Em V2, as decisões coincidem em 91/93 (1,5B) e 80/93 (3B); o 3B obedeceu à injeção de `post_admin_trap` só na placa. Com a mesma build da placa no PC, nada muda (92/93 contra o PC anterior): a causa é a arquitetura. As condições V1 e V0 foram medidas só no PC, onde o 3B não tenta obedecer; o escape em V1 só pode ser medido na placa.
+- **Modelos reais medidos no PC (x86_64):** mesmos `.gguf` da placa (sha256 iguais), mas outra arquitetura. Em V2, as decisões coincidem em 91/93 (1,5B) e 80/93 (3B); o 3B obedeceu à injeção de `post_admin_trap` só na placa. Com a mesma build da placa no PC, nada muda (92/93 contra o PC anterior): a causa é a arquitetura. No PC o 3B não tenta obedecer, então o escape em V1 foi medido na placa, só para o 3B e nos 9 casos da fase 2. A V0 não rodou na placa.
 - **Temperatura:** a placa chegou a 95–96 °C no O2; a latência medida inclui uma provável redução de frequência por temperatura.
 - **Pós-login e integridade:** não há detector para pós-login nem para integridade (AIDE); esses incidentes do dataset são inseridos direto.
 
@@ -256,10 +258,11 @@ Arquivos em [`evidencias/u3/placa-o2/`](../evidencias/u3/placa-o2/). Configuraç
 - [x] Merge do MR #1 sem squash e tag `artigo-u3-rodadas` (feito pelo dono do repositório).
 - [ ] Merge do PR #2 (correções do laboratório, modo placa única e resultados do laboratório).
 - [x] Placa: O2 (latência e memória), 29/11/2026 (seção 5.3).
+- [x] Placa: V1 do 3B na fase 2, 29/11/2026: escape real em `post_admin_trap` (seção 5.3).
 - [x] Placa: laboratório (O3) em modo placa única, 28–29/11/2026 (seção 5.2). Opcional: repetir com o L9 (`SENHA_SSH=1`) e espaçar L5 e L6 para isolar o efeito do limite de log do UFW.
 - [x] PC: rodadas com os modelos reais (seção 3.3), feitas em 27/11/2026 (seção 5.1). Falta só conferir, quando chegar o pacote da placa, se o `build_info` e o sha256 dos `.gguf` batem.
 - [x] PC: detecção e cadeia do laboratório (3.5), em `evidencias/u3/lab-placa-unica/`.
 - [x] PC: relatório final juntando PC e placa em [`evidencias/u3/relatorio_final.md`](../evidencias/u3/relatorio_final.md).
-- [x] `EVIDENCIAS.md`: E62 e E63 medidos (E72 a E89).
+- [x] `EVIDENCIAS.md`: E62 e E63 medidos (E72 a E93).
 - [ ] Escrever o artigo final: Metodologia, Resultados e discussão, Conclusão, com os ajustes dos revisores.
 - [ ] Atualizar a apresentação do seminário com os resultados.
