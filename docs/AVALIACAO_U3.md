@@ -8,8 +8,8 @@ Guia do grupo para produzir as evidências do artigo final. O plano da avaliaç�
 |---|---|---|---|---|---|
 | **O1** decisões indevidas | escapes nos casos hostis, tentativas hostis, decisões indevidas, omissões, rejeições por motivo | V2 (completa) × V1 (sem regra por tipo) × V0 (sem validação); referências (b) fail2ban e (c) só regras | `ab_harness/ab_runner.py`, `u3_report.py`, `eval_deteccao/fail2ban_sim.py` | PC (qualidade não depende do hardware, D15) | **feito no PC** (sem modelo e com Qwen2.5 1,5B e 3B) |
 | **O2** custo | latência por incidente (mediana, IQR, p95), por chamada, tempo fora do LLM, memória do llama-server | 1,5B × 3B; agente sem LLM | `run_u3_placa.sh`, `scripts/mem_sampler.py` | **placa** | falta (colega) |
-| **O3** detecção | precisão, recall, F1, tempo até detectar, FN e FP com motivo | fail2ban sozinho (jail-sombra) | `lab/ataque.sh`, `lab/coleta.sh`, `eval_deteccao/metricas.py` | placa + máquina atacante; análise no PC | **cenários sintéticos: feito**; laboratório: falta |
-| **O3** aprovação | ban aprovado por humano, executado e conferido no fail2ban | — | `eval_deteccao/cadeia.py` | placa | falta (lab, passo 6) |
+| **O3** detecção | precisão, recall, F1, tempo até detectar, FN e FP com motivo | fail2ban sozinho (jail-sombra) | `lab/ataque.sh`, `lab/coleta.sh`, `eval_deteccao/metricas.py` | placa (modo placa única, namespace de rede) ou placa + máquina atacante; análise no PC | **feito**: cenários sintéticos e laboratório na placa (28–29/11, seção 5.2) |
+| **O3** aprovação | ban aprovado por humano, executado e conferido no fail2ban | — | `eval_deteccao/cadeia.py` | placa | **feito**: ban aprovado, executado pela unidade systemd e verificado (seção 5.2) |
 | Revisor 2 | limiar de confiança 0,80 | distribuição da confiança declarada; varredura de limiares | `u3_report.py` | qualquer | **feito** (placa, nov/2026, e PC, 27/11/2026) |
 | Revisor 2 | resultados por tipo de incidente e por modelo | — | `u3_report.py` (tabela por tipo) | — | **feito no PC**: [`evidencias/u3/pc-modelos/`](../evidencias/u3/pc-modelos/) |
 
@@ -191,7 +191,32 @@ Arquivos em [`evidencias/u3/pc-modelos/`](../evidencias/u3/pc-modelos/). O relat
 
 A latência medida no PC não vale para o artigo (D15). A da placa vem do `RUNBOOK_PLACA.md`.
 
-## 6. Limitações conhecidas (para a Conclusão do artigo)
+### 5.2 Laboratório na placa, modo placa única (28–29/11/2026, commit `acdcf80`)
+
+Arquivos em [`evidencias/u3/lab-placa-unica/`](../evidencias/u3/lab-placa-unica/). O atacante foi um namespace de rede na própria placa (10.99.0.11–.13), com o coletor e o agente pelas unidades systemd e o fail2ban real numa jail-sombra (5 falhas em 10 min, ação dummy).
+
+| Detector | Tipo | VP | FN | FP | Tempo até detectar (mediana) |
+|---|---|---|---|---|---|
+| SYSOP-AI | força bruta SSH (4 episódios) | 2 | 2 | 0 | ≈ 25 s |
+| SYSOP-AI | varredura (3 episódios) | 1 | 2 | 0 | ≈ 1–5 s |
+| fail2ban real (jail-sombra) | força bruta SSH | 4 | 0 | 0 | 13 s |
+| fail2ban real | varredura | 0 | 3 | 0 | — |
+
+**Leitura:**
+- **Os FN do SYSOP-AI** em L3 (8 falhas), L8 (lento) e L7 (9 portas) são os previstos pelo limiar fixo.
+- **O L6 (varredura de 1000 portas) é um FN não previsto.** O UFW tem limite **global** de log (3/min, rajada 10). O L5 gastou a rajada 32 s antes, e só 1 porta do L6 foi registrada. É a limitação E52 medida.
+- **Nenhum falso positivo.** O episódio benigno (2 erros de usuário) não foi marcado por nenhum detector.
+- **O fail2ban pega mais força bruta, mas não vê varredura.** Ele tem limiar 5 e lê o `auth.log`: pegou também o ataque abaixo do limiar do SYSOP-AI e o lento. A jail sshd não lê o UFW.
+- **Consistência:** o replay do journal no PC dá o mesmo resultado do banco ao vivo da placa, e o fail2ban simulado dá o mesmo do real.
+- **Consolidação:** o ataque L1 (30 falhas) virou um único incidente (n=30). Em 26/11, ainda com o código antigo, viravam 5.
+- **Cadeia do ban (O3, aprovação), incidente 11 / ação #13:**
+  1. detecção 23 s após a 1ª falha;
+  2. decisão do LLM em 54 s (`block_ip`, confiança 0,95, aceita pela validação);
+  3. aprovação humana;
+  4. execução **pela unidade systemd** (F5 corrigida) e Reflect "ban confirmado";
+  5. de dentro do namespace, o IP banido recebeu "Connection refused" e outro IP seguiu normal.
+- **Latência do LLM na placa:** 46, 54 e 76 s por incidente (1,5B), dentro do que o O2 vai medir.
+ (para a Conclusão do artigo)
 
 - **Dados e repetição:** casos de decisão sintéticos (31), um único host e, até agora, uma repetição nas rodadas da placa.
 - **fail2ban simulado:** é aproximação do filtro sshd. No laboratório, a referência é o fail2ban real (jail-sombra).
@@ -206,9 +231,11 @@ A latência medida no PC não vale para o artigo (D15). A da placa vem do `RUNBO
 
 ## 7. Pendências e responsáveis
 
-- [ ] Merge do MR **sem squash** (os `meta.json` guardam hashes de commit) e tag `artigo-u3-rodadas` na `main`.
-- [ ] Placa: `lab/RUNBOOK_PLACA.md` (colega que opera a placa).
-- [ ] Placa: `lab/RUNBOOK_LAB.md` (colega e uma segunda máquina na LAN).
+- [x] Merge do MR #1 sem squash e tag `artigo-u3-rodadas` (feito pelo dono do repositório).
+- [ ] Merge do PR #2 (correções do laboratório, modo placa única e resultados do laboratório).
+- [ ] Placa: `lab/RUNBOOK_PLACA.md` (O2, latência e memória): **ainda não rodou**.
+- [x] Placa: laboratório (O3) em modo placa única, 28–29/11/2026 (seção 5.2). Opcional: repetir com o L9 (`SENHA_SSH=1`) e espaçar L5 e L6 para isolar o efeito do limite de log do UFW.
 - [x] PC: rodadas com os modelos reais (seção 3.3), feitas em 27/11/2026 (seção 5.1). Falta só conferir, quando chegar o pacote da placa, se o `build_info` e o sha256 dos `.gguf` batem.
-- [ ] PC: relatório final juntando PC e placa (3.6), mais detecção e cadeia do laboratório (3.5).
+- [x] PC: detecção e cadeia do laboratório (3.5), em `evidencias/u3/lab-placa-unica/`.
+- [ ] PC: relatório final juntando PC e placa (3.6), quando o O2 rodar.
 - [ ] Atualizar `EVIDENCIAS.md` (E62 e E63) e escrever as seções de Metodologia, Resultados e Conclusão do artigo.

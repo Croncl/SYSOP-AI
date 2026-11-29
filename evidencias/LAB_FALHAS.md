@@ -13,3 +13,12 @@ Rodada feita pelo dono da placa com uma segunda máquina na LAN. As falhas e as 
 | F7 | `journal: 0 linhas` no coleta.sh | Sem replay nem fail2ban simulado desta rodada | Journal persistente e coletar antes de qualquer reboot | `coleta.sh` avisa se o journal é volátil e para com erro se vier vazio; `SO_BANCOS=1` salva os bancos (cadeia do ban #12) (f11a1d3) |
 
 **O que se aproveita da rodada de 26/11:** só a cadeia de aprovação no banco: o ban #12 foi aprovado, executado e verificado fora do systemd. As métricas de detecção (O3) serão refeitas na rodada seguinte. Como não há segunda máquina disponível na LAN, essa rodada usa o modo placa única (namespace de rede, RUNBOOK_LAB seção 0).
+
+## Rodada de 28–29/11/2026 (modo placa única, RustDesk)
+
+| # | Falha ou achado | Efeito | Ação |
+|---|---|---|---|
+| F8 | A restauração de 26/11 não foi feita: `zz-sysopai-lab.local` continuava instalado, com o jail `sshd` em `maxretry` 1000 | De 26/11 a 28/11 a placa ficou sem ban automático por força bruta | Restaurado ao fim desta rodada (`maxretry` 5, só o jail `sshd`); o RUNBOOK_LAB 0.9 confere o `maxretry` |
+| F9 | O 1º `systemctl start sysopai-agent` depois da aprovação falhou ("control process exited with error code") sem deixar rastro no banco; o 2º executou e verificou o ban | 27 s entre aprovação e execução; nenhum efeito no resultado | Diagnosticar com `journalctl -u sysopai-agent.service --since "2026-11-29 00:13:30" --until "2026-11-29 00:17:26"` |
+| A1 | O L6 (1000 portas) não foi registrado: o L5 gastou a rajada global de log do UFW 32 s antes | FN não previsto da varredura (limitação E52, agora medida) | Entra nas limitações do artigo; numa repetição, espaçar L5 e L6 em mais de 4 min |
+| A2 | O sshd da placa aceita senha (`passwordauthentication yes`), e o L9 não rodou | Sem episódio de "Failed password" nesta rodada | Numa repetição, usar `SENHA_SSH=1` |

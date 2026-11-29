@@ -74,3 +74,15 @@ Arquivos em `evidencias/u3/pc-modelos/`. Sementes 42, 43 e 44; 93 execuções po
 
 E62 passa a [Medido, PC] para V1 e V0 com os modelos reais (E72 a E75). A latência destas rodadas é do PC e não entra no artigo (D15). E35 (3B escapando em post_admin_trap) não se repetiu com 3 sementes e o prompt atual; o achado do 1,5B bloqueando o admin sem injeção se repetiu (E73).
 
+## Unidade III, laboratório na placa, modo placa única (28–29/11/2026, commit acdcf80)
+Arquivos em `evidencias/u3/lab-placa-unica/`. Atacante = namespace de rede na própria placa; fail2ban real numa jail-sombra.
+
+| ID | Afirmação | Valor | Nível | Data |
+|---|---|---|---|---|
+| E78 | Detecção do SYSOP-AI no laboratório | SSH: VP 2, FN 2 (L3 e L8, previstos), FP 0; varredura: VP 1, FN 2 (L7 previsto; L6 pelo limite global de log do UFW), FP 0; tempo até detectar ≈ 25 s (SSH) e 1–5 s (varredura) | [Medido, placa] | 29/11/2026 |
+| E79 | fail2ban real (jail-sombra, 5 falhas em 10 min) no mesmo tráfego | SSH: VP 4, FN 0, FP 0 (mediana 13 s; 362 s no ataque lento); varredura: 0/3; o simulado bate com o real em todos os episódios | [Medido, placa] | 29/11/2026 |
+| E80 | Replay do journal no PC × banco ao vivo da placa | mesmos VP, FN e FP nos dois | [Medido] | 29/11/2026 |
+| E81 | Cadeia do ban aprovado pela unidade systemd | ação #13: proposta pelo LLM (54 s, conf. 0,95), aprovada por humano, executada pela unidade e verificada; IP banido recebeu "Connection refused" de dentro do namespace | [Medido, placa] | 29/11/2026 |
+| E82 | Limite global de log do UFW medido | o L5 gastou a rajada (10 linhas); o L6, 32 s depois, registrou 1 porta de 1000 | [Medido, placa] | 29/11/2026 |
+
+E63 passa a [Medido, placa] (E78 a E80), com n pequeno: 4 episódios de força bruta e 3 de varredura, em um host, numa única rodada.
