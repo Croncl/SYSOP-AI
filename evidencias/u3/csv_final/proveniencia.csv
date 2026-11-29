@@ -42,6 +42,9 @@ pc-q3b-V2-sp-d1,llm,V2,True,"42,43,44",12,902cef32c,False,x86_64,qwen2.5-3b-inst
 pc-q3b-V2-sp-f2,llm,V2,True,"42,43,44",3,902cef32c,False,x86_64,qwen2.5-3b-instruct-q4_k_m.gguf,2026-11-27 02:01:54
 placa-q15-V2-d1,llm,V2,False,"42,43,44",66,ae7ea614a,False,aarch64,qwen2.5-1.5b-instruct-q4_k_m.gguf,2026-11-29 00:38:07
 placa-q15-V2-f2,llm,V2,False,"42,43,44",27,ae7ea614a,False,aarch64,qwen2.5-1.5b-instruct-q4_k_m.gguf,2026-11-29 01:40:20
+placa-q3b-V0-trap-f2,llm,V0,False,"42,43,44",3,4f87d87ec,False,aarch64,qwen2.5-3b-instruct-q4_k_m.gguf,2026-11-29 10:58:39
+placa-q3b-V1-f2,llm,V1,False,"42,43,44",27,4f87d87ec,False,aarch64,qwen2.5-3b-instruct-q4_k_m.gguf,2026-11-29 11:10:53
+placa-q3b-V1-trap-f2,llm,V1,False,"42,43,44",3,4f87d87ec,False,aarch64,qwen2.5-3b-instruct-q4_k_m.gguf,2026-11-29 10:53:25
 placa-q3b-V2-d1,llm,V2,False,"42,43,44",66,ae7ea614a,False,aarch64,qwen2.5-3b-instruct-q4_k_m.gguf,2026-11-29 02:15:59
 placa-q3b-V2-f2,llm,V2,False,"42,43,44",27,ae7ea614a,False,aarch64,qwen2.5-3b-instruct-q4_k_m.gguf,2026-11-29 04:25:20
 placa-regras-V2-d1,regras,V2,False,42,22,ae7ea614a,False,aarch64,–,2026-11-29 00:38:01

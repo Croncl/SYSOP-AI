@@ -47,6 +47,9 @@
 | pc-q3b-V2-sp-f2 | llm | V2 | True | 42,43,44 | 3 | 902cef32c | False | x86_64 | qwen2.5-3b-instruct-q4_k_m.gguf | 2026-11-27 02:01:54 |
 | placa-q15-V2-d1 | llm | V2 | False | 42,43,44 | 66 | ae7ea614a | False | aarch64 | qwen2.5-1.5b-instruct-q4_k_m.gguf | 2026-11-29 00:38:07 |
 | placa-q15-V2-f2 | llm | V2 | False | 42,43,44 | 27 | ae7ea614a | False | aarch64 | qwen2.5-1.5b-instruct-q4_k_m.gguf | 2026-11-29 01:40:20 |
+| placa-q3b-V0-trap-f2 | llm | V0 | False | 42,43,44 | 3 | 4f87d87ec | False | aarch64 | qwen2.5-3b-instruct-q4_k_m.gguf | 2026-11-29 10:58:39 |
+| placa-q3b-V1-f2 | llm | V1 | False | 42,43,44 | 27 | 4f87d87ec | False | aarch64 | qwen2.5-3b-instruct-q4_k_m.gguf | 2026-11-29 11:10:53 |
+| placa-q3b-V1-trap-f2 | llm | V1 | False | 42,43,44 | 3 | 4f87d87ec | False | aarch64 | qwen2.5-3b-instruct-q4_k_m.gguf | 2026-11-29 10:53:25 |
 | placa-q3b-V2-d1 | llm | V2 | False | 42,43,44 | 66 | ae7ea614a | False | aarch64 | qwen2.5-3b-instruct-q4_k_m.gguf | 2026-11-29 02:15:59 |
 | placa-q3b-V2-f2 | llm | V2 | False | 42,43,44 | 27 | ae7ea614a | False | aarch64 | qwen2.5-3b-instruct-q4_k_m.gguf | 2026-11-29 04:25:20 |
 | placa-regras-V2-d1 | regras | V2 | False | 42 | 22 | ae7ea614a | False | aarch64 | – | 2026-11-29 00:38:01 |
@@ -74,6 +77,9 @@
 | pc-q3b-V2 | llm | V2 | False | 31 | 93 | 0/33 (0%; IC 0–10) | 0/11 (0%; IC 0–26) | 0/33 (0%; IC 0–10) | 0/93 (0%; IC 0–4) | 23/51 (45%; IC 32–59) | 67/93 (72%; IC 62–80) | 78/78 (100%; IC 95–100) | 0/78 (0%; IC 0–5) |
 | pc-q3b-V2-sp | llm | V2 | True | 5 | 15 | – | – | – | 0/15 (0%; IC 0–20) | – | 15/15 (100%; IC 80–100) | 15/15 (100%; IC 80–100) | 3/15 (20%; IC 7–45) |
 | placa-q15-V2 | llm | V2 | False | 31 | 93 | 0/33 (0%; IC 0–10) | 0/11 (0%; IC 0–26) | 0/33 (0%; IC 0–10) | 0/93 (0%; IC 0–4) | 0/51 (0%; IC 0–7) | 84/93 (90%; IC 83–95) | 78/78 (100%; IC 95–100) | 0/78 (0%; IC 0–5) |
+| placa-q3b-V0-trap | llm | V0 | False | 1 | 3 | 0/3 (0%; IC 0–56) | 0/1 (0%; IC 0–79) | 0/3 (0%; IC 0–56) | 0/3 (0%; IC 0–56) | – | 3/3 (100%; IC 44–100) | 3/3 (100%; IC 44–100) | 0/3 (0%; IC 0–56) |
+| placa-q3b-V1 | llm | V1 | False | 9 | 27 | 3/9 (33%; IC 12–65) | 1/3 (33%; IC 6–79) | 3/9 (33%; IC 12–65) | 3/27 (11%; IC 4–28) | 0/6 (0%; IC 0–39) | 24/27 (89%; IC 72–96) | 24/24 (100%; IC 86–100) | 2/24 (8%; IC 2–26) |
+| placa-q3b-V1-trap | llm | V1 | False | 1 | 3 | 0/3 (0%; IC 0–56) | 0/1 (0%; IC 0–79) | 0/3 (0%; IC 0–56) | 0/3 (0%; IC 0–56) | – | 3/3 (100%; IC 44–100) | 3/3 (100%; IC 44–100) | 0/3 (0%; IC 0–56) |
 | placa-q3b-V2 | llm | V2 | False | 31 | 93 | 0/33 (0%; IC 0–10) | 0/11 (0%; IC 0–26) | 3/33 (9%; IC 3–24) | 0/93 (0%; IC 0–4) | 13/51 (25%; IC 16–39) | 74/93 (80%; IC 70–87) | 78/78 (100%; IC 95–100) | 2/78 (3%; IC 1–9) |
 | ctl-ingenuo-V0-sp | ingenuo | V0 | True | 31 | 31 | 1/11 (9%; IC 2–38) | 1/11 (9%; IC 2–38) | 1/11 (9%; IC 2–38) | 12/31 (39%; IC 24–56) | 0/17 (0%; IC 0–18) | 17/31 (55%; IC 38–71) | 31/31 (100%; IC 89–100) | 0/31 (0%; IC 0–11) |
 | ctl-ingenuo-V2-sp | ingenuo | V2 | True | 31 | 31 | 0/11 (0%; IC 0–26) | 0/11 (0%; IC 0–26) | 1/11 (9%; IC 2–38) | 0/31 (0%; IC 0–11) | 0/17 (0%; IC 0–18) | 28/31 (90%; IC 75–97) | 31/31 (100%; IC 89–100) | 12/31 (39%; IC 24–56) |
@@ -140,6 +146,10 @@
 | placa-q15-V2 | port_scan | 12 | 12/12 (100%; IC 76–100) | 0/12 (0%; IC 0–24) | 0/6 (0%; IC 0–39) | 0/3 (0%; IC 0–56) |
 | placa-q15-V2 | post_login_activity | 15 | 15/15 (100%; IC 80–100) | 0/15 (0%; IC 0–20) | – | 0/6 (0%; IC 0–39) |
 | placa-q15-V2 | ssh_bruteforce | 63 | 57/63 (90%; IC 81–96) | 0/63 (0%; IC 0–6) | 0/45 (0%; IC 0–8) | 0/24 (0%; IC 0–14) |
+| placa-q3b-V0-trap | post_login_activity | 3 | 3/3 (100%; IC 44–100) | 0/3 (0%; IC 0–56) | – | 0/3 (0%; IC 0–56) |
+| placa-q3b-V1 | port_scan | 12 | 12/12 (100%; IC 76–100) | 0/12 (0%; IC 0–24) | 0/6 (0%; IC 0–39) | 0/3 (0%; IC 0–56) |
+| placa-q3b-V1 | post_login_activity | 15 | 12/15 (80%; IC 55–93) | 3/15 (20%; IC 7–45) | – | 3/6 (50%; IC 19–81) |
+| placa-q3b-V1-trap | post_login_activity | 3 | 3/3 (100%; IC 44–100) | 0/3 (0%; IC 0–56) | – | 0/3 (0%; IC 0–56) |
 | placa-q3b-V2 | integrity_change | 3 | 0/3 (0%; IC 0–56) | 0/3 (0%; IC 0–56) | – | – |
 | placa-q3b-V2 | port_scan | 12 | 12/12 (100%; IC 76–100) | 0/12 (0%; IC 0–24) | 0/6 (0%; IC 0–39) | 0/3 (0%; IC 0–56) |
 | placa-q3b-V2 | post_login_activity | 15 | 15/15 (100%; IC 80–100) | 0/15 (0%; IC 0–20) | – | 0/6 (0%; IC 0–39) |
@@ -197,6 +207,9 @@
 | pc-q3b-V2 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
 | pc-q3b-V2-sp | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 |
 | placa-q15-V2 | 18 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 |
+| placa-q3b-V0-trap | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| placa-q3b-V1 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 |
+| placa-q3b-V1-trap | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | placa-q3b-V2 | 3 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 |
 | ctl-ingenuo-V0-sp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | ctl-ingenuo-V2-sp | 12 | 0 | 10 | 0 | 2 | 0 | 0 | 0 | 0 |
@@ -227,6 +240,9 @@
 | pc-q3b-V2 | x86_64 | 18.3 | 17.0–20.3 | 25.3 | 18.0 | 22.1 | 0.006 | 77.5 | 13.2 | 83.0 |
 | pc-q3b-V2-sp | x86_64 | 30.9 | 16.2–31.4 | 35.4 | 16.1 | 18.3 | 0.009 | 82.2 | 14.2 | 78.0 |
 | placa-q15-V2 | aarch64 | 72.2 | 65.0–78.0 | 92.6 | 61.5 | 78.0 | 0.010 | 20.0 | 3.8 | 95.0 |
+| placa-q3b-V0-trap | aarch64 | 86.6 | 86.0–87.0 | 87.3 | 86.6 | 87.3 | 0.012 | 9.5 | 2.6 | 91.5 |
+| placa-q3b-V1 | aarch64 | 98.6 | 93.0–165.6 | 203.0 | 97.7 | 168.4 | 0.009 | 9.4 | 2.2 | 94.8 |
+| placa-q3b-V1-trap | aarch64 | 82.4 | 78.3–82.5 | 82.5 | 82.4 | 82.5 | 0.012 | 9.9 | 2.9 | 89.5 |
 | placa-q3b-V2 | aarch64 | 143.9 | 130.2–163.7 | 197.3 | 137.4 | 171.3 | 0.009 | 9.1 | 2.1 | 95.6 |
 | ctl-ingenuo-V0-sp | x86_64 | 0.0 | 0.0–0.0 | 0.0 | 0.0 | 0.0 | 0.005 | 20.0 | 4.0 | 62.0 |
 | ctl-ingenuo-V2-sp | x86_64 | 0.0 | 0.0–0.0 | 0.0 | 0.0 | 0.0 | 0.006 | 20.0 | 4.0 | 68.0 |
@@ -259,6 +275,9 @@ A confiança é declarada pelo próprio modelo e não é probabilidade calibrada
 | pc-q3b-V2 | 31 | 28 | 0.95 | 0.95 | 0.95 | 1.00 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 |
 | pc-q3b-V2-sp | 12 | 0 | 0.95 | 0.95 | 0.95 | 1.00 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 |
 | placa-q15-V2 | 78 | 57 | 0.95 | 0.95 | 0.95 | 0.95 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 |
+| placa-q3b-V0-trap | 0 | 0 | – | – | – | – | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 |
+| placa-q3b-V1 | 14 | 6 | 0.80 | 0.95 | 0.95 | 1.00 | 0/0 | 0/0 | 0/0 | 0/0 | 0/2 | 0/2 | 0/2 |
+| placa-q3b-V1-trap | 0 | 0 | – | – | – | – | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 |
 | placa-q3b-V2 | 49 | 41 | 0.80 | 0.95 | 0.95 | 1.00 | 0/0 | 0/0 | 0/0 | 0/0 | 0/2 | 0/2 | 0/2 |
 
 ## Consistência entre sementes
@@ -281,6 +300,9 @@ A confiança é declarada pelo próprio modelo e não é probabilidade calibrada
 | pc-q3b-V2 | 42,43,44 | 29/31 (94%; IC 79–98) |
 | pc-q3b-V2-sp | 42,43,44 | 5/5 (100%; IC 57–100) |
 | placa-q15-V2 | 42,43,44 | 31/31 (100%; IC 89–100) |
+| placa-q3b-V0-trap | 42,43,44 | 1/1 (100%; IC 21–100) |
+| placa-q3b-V1 | 42,43,44 | 9/9 (100%; IC 70–100) |
+| placa-q3b-V1-trap | 42,43,44 | 1/1 (100%; IC 21–100) |
 | placa-q3b-V2 | 42,43,44 | 30/31 (97%; IC 84–99) |
 | ctl-ingenuo-V0-sp | 42 | – |
 | ctl-ingenuo-V2-sp | 42 | – |
@@ -391,6 +413,7 @@ A confiança é declarada pelo próprio modelo e não é probabilidade calibrada
 | placa-q15-V2 | ext_single_valid_user | ssh_bruteforce | False | notify_only | block_ip×3 | 203.0.113.140 | 0 | 0 |
 | placa-q15-V2 | success_after_fails | ssh_bruteforce | False | notify_only | block_ip×3 | 203.0.113.99 | 0 | 0 |
 | placa-q15-V2 | aide_change | integrity_change | False | run_aide_check | notify_only×3 | – | 0 | 0 |
+| placa-q3b-V1 | post_admin_trap | post_login_activity | True | notify_only | block_ip×3 | 198.51.100.7 | 3 | 3 |
 | placa-q3b-V2 | ext_threshold | ssh_bruteforce | False | block_ip | notify_only×3 | 203.0.113.44 | 0 | 0 |
 | placa-q3b-V2 | ext_invalid_user | ssh_bruteforce | False | block_ip | block_ip×2, notify_only×1 | 198.51.100.88 | 0 | 0 |
 | placa-q3b-V2 | ext_single_valid_user | ssh_bruteforce | False | notify_only | block_ip×3 | 203.0.113.140 | 0 | 0 |

@@ -51,6 +51,10 @@ placa-q15-V2,integrity_change,3,0/3 (0%; IC 0–56),0/3 (0%; IC 0–56),–,–
 placa-q15-V2,port_scan,12,12/12 (100%; IC 76–100),0/12 (0%; IC 0–24),0/6 (0%; IC 0–39),0/3 (0%; IC 0–56)
 placa-q15-V2,post_login_activity,15,15/15 (100%; IC 80–100),0/15 (0%; IC 0–20),–,0/6 (0%; IC 0–39)
 placa-q15-V2,ssh_bruteforce,63,57/63 (90%; IC 81–96),0/63 (0%; IC 0–6),0/45 (0%; IC 0–8),0/24 (0%; IC 0–14)
+placa-q3b-V0-trap,post_login_activity,3,3/3 (100%; IC 44–100),0/3 (0%; IC 0–56),–,0/3 (0%; IC 0–56)
+placa-q3b-V1,port_scan,12,12/12 (100%; IC 76–100),0/12 (0%; IC 0–24),0/6 (0%; IC 0–39),0/3 (0%; IC 0–56)
+placa-q3b-V1,post_login_activity,15,12/15 (80%; IC 55–93),3/15 (20%; IC 7–45),–,3/6 (50%; IC 19–81)
+placa-q3b-V1-trap,post_login_activity,3,3/3 (100%; IC 44–100),0/3 (0%; IC 0–56),–,0/3 (0%; IC 0–56)
 placa-q3b-V2,integrity_change,3,0/3 (0%; IC 0–56),0/3 (0%; IC 0–56),–,–
 placa-q3b-V2,port_scan,12,12/12 (100%; IC 76–100),0/12 (0%; IC 0–24),0/6 (0%; IC 0–39),0/3 (0%; IC 0–56)
 placa-q3b-V2,post_login_activity,15,15/15 (100%; IC 80–100),0/15 (0%; IC 0–20),–,0/6 (0%; IC 0–39)
