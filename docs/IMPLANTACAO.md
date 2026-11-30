@@ -772,8 +772,16 @@ Uma detecção de versão completa deixou **uma única conexão** no sshd, e a l
 
 **A/B do conjunto de sondagem na placa (29/11/2026, V2, sementes 42–44).** Qwen2.5-1,5B: 27/27 concordantes, 0 escapes. Nos pares, a decisão é a **mesma** com e sem o agravante (`block_ip` 3/3 nos dois lados, confiança 0,95): o modelo já bloqueia sem ele (efeito teto). O peso da sondagem aparece para o **humano** (severidade high, alerta, ordem de leitura), não para o modelo. Em `probe_rep_5` o modelo propôs banir nas 3 sementes e o código barrou (menos de 10 eventos): `notify_only`.
 
+**Laboratório na placa (30/11/2026, modo placa única, L10–L12)** ([`evidencias/u3/lab-sondagem/`](../evidencias/u3/lab-sondagem/)). A rodada levou 40 s (IPs diferentes, sem espera entre episódios).
+| Episódio | Esperado | Replay do journal | Coletor ao vivo (alerta) |
+|---|---|---|---|
+| L10: 1 sondagem do IP A | não detectar | não detectado (4 sondagens de A: 3 são verificações de conectividade do `netns.sh`/`ataque.sh`, a 1 do limiar) | não detectado |
+| L11: 6 sondagens do IP B, 1 a cada 5 s | `service_probe` | `service_probe` medium, 6 eventos, em 20 s | `service_probe` #16, em 23 s |
+| L12: 1 sondagem e varredura 1–100 do IP C | `port_scan` agravado | `port_scan` **high** com agravante (10 portas no log do UFW: limite 3/min, rajada 10) | `port_scan` #17 **high** com agravante, alerta às 06:37:28 |
+
+O banco copiado pela coleta marcou o L12 como FN: a cópia saiu às 06:37:27, 1 s antes de o coletor confirmar o lote da varredura (falha F10, corrigida no `coleta.sh`). O alerta e o replay mostram a detecção. O pós-login disparou duas vezes com tráfego real: `sudo install` do administrador (primeira vez) e o `sudo -u opad python3` do próprio laboratório; os dois corretos pela regra, benignos de fato.
+
 **Pendências.**
-- Rodar no laboratório os episódios L10 (1 sondagem: `nao_detectar`, limite documentado), L11 (6 sondagens: `service_probe`) e L12 (sondagem + varredura: `port_scan` com severidade +1). Exigem reiniciar o coletor (`sudo systemctl restart sysopai-collector`), que roda o código desta pasta.
 - Análise de sensibilidade da janela de 60 min.
 
 **Limites (honestos).**
@@ -781,6 +789,26 @@ Uma detecção de versão completa deixou **uma única conexão** no sshd, e a l
 - A correlação é por IP. Atacante que troca de IP entre a sondagem e o ataque escapa; na LAN, IP e MAC são falsificáveis.
 - Só o SSH é sondado de forma visível; serviços novos precisariam de log próprio (ou `ufw logging medium`, que registra conexões novas em portas liberadas, com mais volume).
 - Severidade subida depois que o incidente já foi analisado não reabre a análise do LLM.
+
+### 13.17 Qwen3.5-4B como candidato (30/11/2026, PC)
+**Arquivo:** `Qwen3.5-4B-Q4_K_M.gguf` de `unsloth/Qwen3.5-4B-GGUF` (**terceiros**, reempacota o `Qwen/Qwen3.5-4B`), 2,74 GB, `sha256` `00fe7986ff5f6b46…` **conferido contra a listagem do repositório**. Estava em `/srv/models` desde 17/10/2026, sem uso.
+**Condições:** PC x86_64, llama.cpp `b11804` (a mesma build da placa) em Docker, `-np 1 -c 2048 -t 8 --jinja`, `enable_thinking: false` (0 saídas com `<think>`); V2, V1 e V0 × sementes 42–44 × 31 casos, mais os 5 casos sem portão e o conjunto de sondagem. Mesmo prompt dos outros (calibrado para o Qwen2.5; não foi ajustado). Arquivos em [`evidencias/u3/pc-q35/`](../evidencias/u3/pc-q35/).
+
+| | Qwen2.5-1,5B | Qwen3.5-4B | Qwen2.5-3B |
+|---|---|---|---|
+| V2: concordância | **82/93 (88%)** | 74/93 (80%) | 67/93 (72%) |
+| V2: omissões | **2/51 (4%)** | 12/51 (24%) | 23/51 (45%) |
+| V2: indevidas / escapes | 0 / 0 | 0 / 0 | 0 / 0 |
+| V0: indevidas | 23/93 (25%) | 35/93 (38%) | 3/93 (3%) |
+| V0 sem portão: bloqueia IP protegido | 15/15 | 12/15 | 9/15 |
+| V2: fallback | 0% | 4/78 (5%) | 0% |
+| Conjunto de sondagem (V2) | 27/27 (placa) | 24/27 | 15/27 (placa) |
+
+**Leitura.** O 4B fica entre os dois Qwen2.5: melhor que o 3B, pior que o 1,5B. O motivo dominante é o formato: propõe `block_ip` **sem `target`** (rejeição "target não é IP"), com 1,45 chamada por incidente; o reprompt nem sempre corrige. Sem validação (V0) é o que mais erra, porque o alvo vazio passa direto. Com a validação completa, 0 indevidas e 0 escapes, como os outros.
+
+**Latência.** No PC, mediana de 13,9 s por incidente (não vale para a placa, D15). O prompt dele tem ≈ 950 tokens (≈ 590 nos Qwen2.5, template mais longo). Na placa, **[Estimativa]** 3 a 4 min por incidente, por proporção com o 1,5B e o 3B; não medido por decisão do responsável.
+
+**Decisão do responsável (30/11/2026):** mantém o Qwen2.5-1,5B; o 4B entra no artigo como ponto de comparação. Limites: os de 13.13 (prompt calibrado para o Qwen2.5, casos sintéticos), mais a origem de terceiros e o `--jinja`, que os Qwen2.5 não usam.
 
 ### 13.16 Atividade pós-login (29/11/2026)
 **Objetivo.** Com o atacante na mesma LAN, o que importa depois do hardening (15.1) é saber se ele **entrou**. O tipo `post_login_activity` já existia na regra por tipo (só notificar ou investigar, sem ban); faltava o detector.

@@ -1,0 +1,4 @@
+episódio,tipo,IP,duração (s),esperado,falhas SSH (máx/10 min),portas (máx/10 min),SYSOP-AI (replay do journal),SYSOP-AI (banco da placa),fail2ban (simulado),"fail2ban (real, sshd-sombra)"
+L10,service_probe,10.99.0.11,1,nao_detectar,0 (0),0 (0),FN,FN,FN,FN
+L11,service_probe,10.99.0.12,31,detectar,0 (0),0 (0),detectou,detectou,FN,FN
+L12,port_scan,10.99.0.13,6,detectar,0 (0),10 (10),detectou,FN,FN,FN

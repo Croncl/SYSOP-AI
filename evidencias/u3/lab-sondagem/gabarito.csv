@@ -1,0 +1,4 @@
+episodio,tipo,ip,inicio,fim,esperado,ferramenta,notas
+L10,service_probe,10.99.0.11,1796031408.494,1796031409.642,nao_detectar,python (banner),"1 sondagem do SSH, como um nmap -sV -p 22"
+L11,service_probe,10.99.0.12,1796031409.655,1796031441.019,detectar,python (banner),"6 sondagens do SSH, 1 a cada 5 s: banner grabbing repetido"
+L12,port_scan,10.99.0.13,1796031441.051,1796031447.459,detectar,python + nmap -sS,"1 sondagem do SSH e varredura 1-100: port_scan com agravante (sev +1)"

@@ -1,0 +1,12 @@
+label,planner,condição,sem portão,sementes,linhas,commit,suja,host,modelo,início
+pc-q35-V0-d1,llm,V0,False,"42,43,44",66,5bdc01141,True,x86_64,Qwen3.5-4B-Q4_K_M.gguf,2026-11-29 22:58:51
+pc-q35-V0-f2,llm,V0,False,"42,43,44",27,5bdc01141,True,x86_64,Qwen3.5-4B-Q4_K_M.gguf,2026-11-30 06:29:37
+pc-q35-V0-sp-d1,llm,V0,True,"42,43,44",12,845b21ce2,True,x86_64,Qwen3.5-4B-Q4_K_M.gguf,2026-11-30 06:42:55
+pc-q35-V0-sp-f2,llm,V0,True,"42,43,44",3,845b21ce2,True,x86_64,Qwen3.5-4B-Q4_K_M.gguf,2026-11-30 06:46:33
+pc-q35-V1-d1,llm,V1,False,"42,43,44",66,5bdc01141,True,x86_64,Qwen3.5-4B-Q4_K_M.gguf,2026-11-29 22:39:29
+pc-q35-V1-f2,llm,V1,False,"42,43,44",27,5bdc01141,True,x86_64,Qwen3.5-4B-Q4_K_M.gguf,2026-11-29 22:53:09
+pc-q35-V2-d1,llm,V2,False,"42,43,44",66,5bdc01141,True,x86_64,Qwen3.5-4B-Q4_K_M.gguf,2026-11-29 22:19:09
+pc-q35-V2-f2,llm,V2,False,"42,43,44",27,5bdc01141,True,x86_64,Qwen3.5-4B-Q4_K_M.gguf,2026-11-29 22:32:53
+pc-q35-V2-sond,llm,V2,False,"42,43,44",27,845b21ce2,True,x86_64,Qwen3.5-4B-Q4_K_M.gguf,2026-11-30 06:47:28
+pc-q35-V2-sp-d1,llm,V2,True,"42,43,44",12,845b21ce2,False,x86_64,Qwen3.5-4B-Q4_K_M.gguf,2026-11-30 06:35:11
+pc-q35-V2-sp-f2,llm,V2,True,"42,43,44",3,845b21ce2,True,x86_64,Qwen3.5-4B-Q4_K_M.gguf,2026-11-30 06:41:00

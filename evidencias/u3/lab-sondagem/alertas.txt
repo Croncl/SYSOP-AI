@@ -1,0 +1,3 @@
+2026-11-30T06:36:26-0300 opad-master sysopai-alert[970]: [medium] incidente #14 post_login_activity sev=medium ip=-: sudo com comando inédito para opad: /usr/bin/install
+2026-11-30T06:36:48-0300 opad-master sysopai-alert[970]: [medium] incidente #15 post_login_activity sev=medium ip=-: sudo com comando inédito para root: /usr/bin/python3
+2026-11-30T06:37:28-0300 opad-master sysopai-alert[970]: [high] incidente #17 port_scan sev=high ip=10.99.0.13: 10 bloqueios UFW de 10.99.0.13 em 10 portas distintas em 10 min | agravante: sondou serviços abertos 1 vez(es) antes ou durante a varredura (até 60 min)
