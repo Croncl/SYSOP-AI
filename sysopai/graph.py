@@ -195,6 +195,12 @@ def build_graph(con, llm: LLM, retriever: Retriever | None = None, ro_con=None, 
                 "SELECT id,ts,event_type,user,src_ip,raw FROM raw_events WHERE event_type='ssh_probe' AND src_ip=? "
                 "AND ts BETWEEN ? AND ? ORDER BY ts DESC, id DESC LIMIT 3", (inc["src_ip"], since, until))
                 if r["id"] not in vistos]
+        if inc["kind"] == "post_login_activity" and inc["src_ip"]:  # 13.16: as falhas que antecederam o login
+            vistos = {e["id"] for e in ev}
+            ev += [dict(r) for r in ro.execute(
+                "SELECT id,ts,event_type,user,src_ip,raw FROM raw_events WHERE label='bruteforce' AND src_ip=? "
+                "AND ts BETWEEN ? AND ? ORDER BY ts DESC, id DESC LIMIT 5",
+                (inc["src_ip"], (inc["first_ts"] or 0) - 3600, inc["first_ts"] or 0)) if r["id"] not in vistos]
         ips = sorted({e["src_ip"] for e in ev if e["src_ip"]})
         mem: list[dict] = []
         if retriever:

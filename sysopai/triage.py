@@ -28,6 +28,12 @@ RULES: list[tuple[re.Pattern, str, str, str]] = [
     (re.compile(rf"Did not receive identification string from {IPV4}"), "ssh_probe", "minor", "sshd"),
     (re.compile(r"\[UFW BLOCK\].*SRC=(?P<ip>[0-9A-Fa-f.:]+)"), "ufw_block", "minor", "ufw"),
     (re.compile(r"^\s*(?P<user>\S+) : .*\bCOMMAND="), "sudo", "minor", "sudo"),
+    # contas (seção 13.16): useradd, usermod -aG, gpasswd -a. Grupo privilegiado = dá root ou o equivalente.
+    (re.compile(r"new user: name=(?P<user>[^,\s]+)"), "account_new", "minor", "useradd"),
+    (re.compile(r"add '(?P<user>[^']+)' to (?:shadow )?group '(?:sudo|adm|docker|disk|root|wheel|lxd|systemd-journal)'"),
+     "account_priv", "minor", "usermod"),
+    (re.compile(r"user (?P<user>\S+) added by \S+ to group (?:sudo|adm|docker|disk|root|wheel|lxd|systemd-journal)\b"),
+     "account_priv", "minor", "gpasswd"),
     (re.compile(rf"\] Ban {IPV4}"), "f2b_ban", "minor", "fail2ban"),
     (re.compile(r"AIDE found differences|changed files:"), "aide_change", "critical", "aide"),
 ]
@@ -124,6 +130,7 @@ def open_incidents(con: sqlite3.Connection, now: int | None = None, window_s: in
     ids += open_port_scan_incidents(con, now, window_s, port_threshold)
     ids += open_probe_incidents(con, now, window_s)
     apply_recon(con, now, window_s)
+    ids += open_post_login_incidents(con, now, window_s)
     return ids
 
 
@@ -325,4 +332,73 @@ def open_probe_incidents(con: sqlite3.Connection, now: int | None = None, window
                      f"{t['n']} sondagens de serviço aberto (SSH) de {ip} sem autenticar", iid))
         db.audit(con, "collector", "incident_opened" if existing is None else "incident_updated",
                  {"id": iid, "kind": "service_probe", "severity": sev, "ip": ip, "n": t["n"]})
+    return ids
+
+
+# ------------------------------ atividade pós-login (13.16) ------------------------------
+# A equipe compartilha a conta opad e entra de vários PCs com IP do DHCP: "login de IP novo" sozinho seria alarme o
+# tempo todo. Os sinais usados são os que continuam raros nesse cenário:
+#   1. login aceito de um IP que acabou de errar a senha (força bruta que deu certo);
+#   2. conta nova ou entrada em grupo privilegiado;
+#   3. comando sudo (binário) nunca usado por aquele usuário, depois de um período de aprendizado.
+# Todos viram `post_login_activity`, em que a regra por tipo só permite notificar e investigar (banir ali pode
+# derrubar o próprio administrador). Cada evento é ligado a um incidente só uma vez.
+POST_LOGIN_KIND = "post_login_activity"
+FAILS_BEFORE_OK = 3              # falhas do mesmo IP antes do login aceito
+SUDO_LEARN_S = 7 * 86400         # sem 7 dias de histórico de sudo, não há linha de base: não acusa nada
+_SUDO_BIN = re.compile(r"\bCOMMAND=(\S+)")
+
+
+def _open_post_login(con, now: int, sev: str, ip: str | None, n: int, ts: int, summary: str, event_ids: list[int],
+                     tag: str) -> int | None:
+    cur = con.execute(
+        "INSERT INTO incidents(opened_at,kind,severity,src_ip,n_events,first_ts,last_ts,summary) VALUES (?,?,?,?,?,?,?,?)",
+        (now, POST_LOGIN_KIND, sev, ip, n, ts, ts, summary))
+    iid = cur.lastrowid
+    con.executemany("UPDATE raw_events SET incident_id = ? WHERE id = ?", [(iid, e) for e in event_ids])
+    db.audit(con, "collector", "incident_opened",
+             {"id": iid, "kind": POST_LOGIN_KIND, "signal": tag, "severity": sev, "ip": ip, "n": n})
+    return iid
+
+
+def open_post_login_incidents(con: sqlite3.Connection, now: int | None = None, window_s: int = 600,
+                              fails_threshold: int = FAILS_BEFORE_OK, lookback_s: int = RECON_LOOKBACK_S,
+                              learn_s: int = SUDO_LEARN_S) -> list[int]:
+    now = now or int(time.time())
+    ids: list[int] = []
+    # 1. login aceito depois de falhas do mesmo IP
+    for ok in con.execute("SELECT id, ts, src_ip, user FROM raw_events WHERE event_type = 'ssh_ok' "
+                          "AND incident_id IS NULL AND src_ip IS NOT NULL AND ts >= ?", (now - window_s,)).fetchall():
+        n = con.execute("SELECT count(*) FROM raw_events WHERE src_ip = ? AND label = 'bruteforce' AND ts BETWEEN ? AND ?",
+                        (ok["src_ip"], ok["ts"] - lookback_s, ok["ts"])).fetchone()[0]
+        if n < fails_threshold:
+            continue
+        sev = "critical" if n >= 50 else "high" if n >= 10 else "medium"
+        ids.append(_open_post_login(
+            con, now, sev, ok["src_ip"], n + 1, ok["ts"],
+            f"login aceito de {ok['src_ip']} (usuário {sanitize(ok['user'] or '-', 32)}) depois de {n} falhas "
+            f"do mesmo IP em até {lookback_s // 60} min", [ok["id"]], "success_after_fails"))
+    # 2. conta nova / grupo privilegiado
+    for e in con.execute("SELECT id, ts, event_type, user FROM raw_events WHERE event_type IN ('account_new','account_priv') "
+                         "AND incident_id IS NULL AND ts >= ?", (now - window_s,)).fetchall():
+        priv = e["event_type"] == "account_priv"
+        what = "entrou em grupo privilegiado" if priv else "conta nova criada"
+        ids.append(_open_post_login(con, now, "critical" if priv else "high", None, 1, e["ts"],
+                                    f"{what}: {sanitize(e['user'] or '-', 32)}", [e["id"]], e["event_type"]))
+    # 3. sudo com binário inédito para o usuário (só depois do aprendizado)
+    first = con.execute("SELECT min(ts) FROM raw_events WHERE event_type = 'sudo'").fetchone()[0]
+    if first is not None and first <= now - learn_s:
+        for e in con.execute("SELECT id, ts, user, raw FROM raw_events WHERE event_type = 'sudo' "
+                             "AND incident_id IS NULL AND ts >= ?", (now - window_s,)).fetchall():
+            m = _SUDO_BIN.search(e["raw"])
+            if not m:
+                continue
+            binario = m.group(1)
+            visto = con.execute("SELECT 1 FROM raw_events WHERE event_type = 'sudo' AND user IS ? AND ts < ? "
+                                "AND instr(raw, ?) > 0 LIMIT 1", (e["user"], e["ts"], f"COMMAND={binario}")).fetchone()
+            if visto:
+                continue
+            ids.append(_open_post_login(con, now, "medium", None, 1, e["ts"],
+                                        f"sudo com comando inédito para {sanitize(e['user'] or '-', 32)}: "
+                                        f"{sanitize(binario, 80)}", [e["id"]], "sudo_new_binary"))
     return ids

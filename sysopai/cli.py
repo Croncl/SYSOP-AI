@@ -22,6 +22,7 @@ import time
 import urllib.request
 from pathlib import Path
 
+import alerts
 import approvals
 import db as dbm
 import embed
@@ -315,6 +316,17 @@ def cmd_audit(a) -> int:
     return 0
 
 
+def cmd_alerts(a) -> int:
+    con = dbm.connect(readonly=True)
+    rows = alerts.recent(con, int(time.time()) - a.hours * 3600)
+    if not rows:
+        print("nenhum alerta no período")
+        return 0
+    for r in rows:
+        print(f"{_hora(r['ts'])} {_s(r['level'], 8):8s} {_s(r['text'], 300)}")
+    return 0
+
+
 def cmd_stats(a) -> int:
     con = dbm.connect(readonly=True)
     since = int(time.time()) - a.hours * 3600
@@ -366,11 +378,13 @@ def main(argv: list[str] | None = None) -> int:
     u.add_argument("--hours", type=int, default=24)
     u.add_argument("--event")
     u.add_argument("--limit", type=int, default=50)
+    al = sub.add_parser("alerts")
+    al.add_argument("--hours", type=int, default=24)
     t = sub.add_parser("stats")
     t.add_argument("--hours", type=int, default=24)
     a = ap.parse_args(argv)
     fn = {"init": cmd_init, "kb-ingest": cmd_kb_ingest, "run-once": cmd_run_once, "pending": cmd_pending,
-          "approve": cmd_approve, "show-action": cmd_show_action, "summary": cmd_summary, "simulate": cmd_simulate, "audit": cmd_audit, "stats": cmd_stats}[a.cmd]
+          "approve": cmd_approve, "show-action": cmd_show_action, "summary": cmd_summary, "simulate": cmd_simulate, "audit": cmd_audit, "alerts": cmd_alerts, "stats": cmd_stats}[a.cmd]
     try:
         return fn(a)
     except (PermissionError, ValueError) as exc:

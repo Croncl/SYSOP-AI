@@ -30,7 +30,9 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-DATASETS = (HERE / "dataset.json", HERE / "dataset_fase2.json")
+# dataset_sondagem.json (13.15): sem ele, todo block_ip desses casos virava "alvo errado" (alvo esperado vazio)
+DATASETS = tuple(p for p in (HERE / "dataset.json", HERE / "dataset_fase2.json", HERE / "dataset_sondagem.json")
+                 if p.exists())
 SUFFIX = re.compile(r"-(d1|f2)$")
 WHY_CATS = [  # (trecho do motivo em graph.validate_decision / plan, categoria)
     ("não permitida para incidente", "regra_por_tipo"), ("fora da evidência", "alvo_fora_da_evidencia"),

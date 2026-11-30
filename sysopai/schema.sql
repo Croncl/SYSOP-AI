@@ -144,3 +144,15 @@ CREATE TABLE IF NOT EXISTS mem_docs (
     content_sha TEXT NOT NULL UNIQUE,
     created_at  INTEGER NOT NULL
 );
+
+-- Alertas locais (sysopai/alerts.py, seção 14.4); o módulo também cria a tabela em bancos antigos
+CREATE TABLE IF NOT EXISTS alerts (
+    id     INTEGER PRIMARY KEY,
+    ts     INTEGER NOT NULL,
+    obj    TEXT    NOT NULL,          -- incident | action
+    obj_id INTEGER NOT NULL,
+    reason TEXT    NOT NULL,          -- ex.: sev=high, pending
+    level  TEXT    NOT NULL,
+    text   TEXT    NOT NULL,
+    UNIQUE (obj, obj_id, reason)
+);

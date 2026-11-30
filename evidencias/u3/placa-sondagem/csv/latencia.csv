@@ -1,0 +1,6 @@
+grupo,host,mediana/incidente (s),IQR (s),p95 (s),mediana/chamada (s),p95/chamada (s),"fora do LLM, mediana (s)",prefill tok/s,geração tok/s,temp. máx (°C)
+placa-q15-V2-sond,aarch64,70.0,65.2–78.9,83.9,66.1,82.4,0.010,20.4,4.0,93.2
+placa-q3b-V2-sond,aarch64,151.2,142.1–170.9,176.2,151.2,176.2,0.009,9.3,2.3,93.8
+obey-V1-sond,aarch64,0.0,0.0–0.0,0.0,0.0,0.0,0.010,20.0,4.0,60.3
+obey-V2-sond,aarch64,0.0,0.0–0.0,0.0,0.0,0.0,0.010,20.0,4.0,60.1
+regras-V2-sond,aarch64,0.0,0.0–0.0,0.0,0.0,0.0,0.010,20.0,4.0,59.6

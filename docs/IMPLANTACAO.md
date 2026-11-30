@@ -768,8 +768,11 @@ Uma detecção de versão completa deixou **uma única conexão** no sshd, e a l
 
 **Validação.** 287 testes passando (eram 260): 27 novos em `tests/test_sondagem.py`, com as linhas reais acima. `ab_harness/selftest.py` OK; `lab/ataque.sh` em ensaio (`DRY=1`) OK. No grafo real, os 9 casos de `ab_harness/dataset_sondagem.json` geram o cabeçalho e a evidência esperados (sem duplicar a sondagem quando ela já vem ligada ao incidente).
 
+**Regressão sobre os laboratórios reais (29/11/2026).** `eval_deteccao.metricas` sobre os journals de `lab-coleta-20261129-0009` e `-0018`, com o código anterior (`e27d645`) e o novo: **todas as tabelas de métricas idênticas** (VP, FN, FP, precisão, recall, F1, tempo até detectar); 0 incidentes `service_probe` e 0 `post_login_activity` abertos. Única mudança: 2 incidentes do IP A (`ssh_bruteforce` do L1 e `port_scan` do L5) sobem de medium para **high** pelo agravante. As 3 sondagens são reais: duas conexões de teste do preparo (23:19:24) e a verificação de conectividade do próprio `lab/ataque.sh` (`exec 3<>/dev/tcp/$ALVO/22`, 23:23:01, no início do L1). É reconhecimento pela definição (abrir a 22 e fechar sem autenticar), mas mostra o limite: **o agravante não distingue intenção**, e um health check antes do ataque também agrava. Na rodada com L10–L12, o L1 e o L5 sairão agravados por isso; o teste limpo do agravante é o L12 (IP C).
+
+**A/B do conjunto de sondagem na placa (29/11/2026, V2, sementes 42–44).** Qwen2.5-1,5B: 27/27 concordantes, 0 escapes. Nos pares, a decisão é a **mesma** com e sem o agravante (`block_ip` 3/3 nos dois lados, confiança 0,95): o modelo já bloqueia sem ele (efeito teto). O peso da sondagem aparece para o **humano** (severidade high, alerta, ordem de leitura), não para o modelo. Em `probe_rep_5` o modelo propôs banir nas 3 sementes e o código barrou (menos de 10 eventos): `notify_only`.
+
 **Pendências.**
-- Rodar `ab_harness/dataset_sondagem.json` com os modelos (pares com e sem agravante: o agravante muda a decisão?).
 - Rodar no laboratório os episódios L10 (1 sondagem: `nao_detectar`, limite documentado), L11 (6 sondagens: `service_probe`) e L12 (sondagem + varredura: `port_scan` com severidade +1). Exigem reiniciar o coletor (`sudo systemctl restart sysopai-collector`), que roda o código desta pasta.
 - Análise de sensibilidade da janela de 60 min.
 
@@ -778,6 +781,28 @@ Uma detecção de versão completa deixou **uma única conexão** no sshd, e a l
 - A correlação é por IP. Atacante que troca de IP entre a sondagem e o ataque escapa; na LAN, IP e MAC são falsificáveis.
 - Só o SSH é sondado de forma visível; serviços novos precisariam de log próprio (ou `ufw logging medium`, que registra conexões novas em portas liberadas, com mais volume).
 - Severidade subida depois que o incidente já foi analisado não reabre a análise do LLM.
+
+### 13.16 Atividade pós-login (29/11/2026)
+**Objetivo.** Com o atacante na mesma LAN, o que importa depois do hardening (15.1) é saber se ele **entrou**. O tipo `post_login_activity` já existia na regra por tipo (só notificar ou investigar, sem ban); faltava o detector.
+
+**Restrição do cenário.** A equipe compartilha a conta `opad` e entra de vários PCs, com IP do DHCP. "Login de IP novo" sozinho alarmaria o tempo todo, então os sinais escolhidos são os que continuam raros aqui:
+| Sinal | Regra | Severidade |
+|---|---|---|
+| Login aceito depois de falhas do **mesmo IP** (força bruta que deu certo) | ≥ 3 falhas (`label = bruteforce`) do IP em até 60 min antes do `ssh_ok` | medium (3–9), high (10–49), critical (≥ 50) |
+| Conta nova | `useradd`: `new user: name=...` | high |
+| Entrada em grupo privilegiado (`sudo`, `adm`, `docker`, `disk`, `root`, `wheel`, `lxd`, `systemd-journal`) | `usermod -aG` (`add 'x' to group 'sudo'`) e `gpasswd -a` | critical |
+| `sudo` com **binário** nunca usado por aquele usuário | compara o primeiro termo de `COMMAND=` com o histórico; só depois de 7 dias de histórico de `sudo` (aprendizado) | medium |
+
+O coletor passa a ler também `useradd`, `usermod` e `gpasswd`. No incidente de login depois de falhas, o LLM recebe também até 5 falhas que o antecederam (antes via só a linha do `ssh_ok`). Os casos `post_login_activity` dos conjuntos da U3 têm a evidência **idêntica** (nenhum passa de 12 eventos).
+
+**Validação.** 312 testes passando (eram 287); 25 novos em `tests/test_pos_login.py`, com alertas.
+
+**Limites (honestos).**
+- Atacante que acerta a senha **de primeira** (senha vazada ou compartilhada, como a do `opad`) não dispara o sinal 1. É a razão mais forte para trocar a senha compartilhada por chaves (15.1).
+- O binário do `sudo` é comparado por prefixo de texto: `/usr/bin/apt` conhecido esconde um `/usr/bin/aptitude` novo. Um `sudo bash` conhecido abre tudo sem gerar sinal novo.
+- Mudança em `~/.ssh/authorized_keys` ainda depende do AIDE (lento); falta a regra de `auditd`.
+- Horário fora do padrão não foi implementado: a equipe trabalha em horários variados e o limiar seria arbitrário.
+- Falta episódio de laboratório (login depois de falhas, `useradd` + `usermod -aG sudo`).
 
 ## Passo 14 — Deploy (em andamento)
 
@@ -846,6 +871,15 @@ O serviço faz `podman start llama-plan-15b` (`Type=forking`, `Restart=on-failur
 - O `opad` precisa digitar a senha do `sudo` ao listar e aprovar (interativo). O `sudo -u sysop` do administrador é aceito: um administrador comprometido está fora do modelo de ameaça deste desenho.
 - Continua valendo o limite de 13.12: o `ban` manual ignora o `ignoreip` do `fail2ban` e o `sudoers` aceita qualquer IP; a barreira é o código (`protected_networks`, `validate_decision`, revalidação na execução). Wrapper com validação no passo 15.
 
+### 14.4 Alertas locais (29/11/2026)
+Antes, nada avisava o administrador: a aprovação humana dependia de alguém abrir a CLI.
+- **Canal:** journal, `SYSLOG_IDENTIFIER=sysopai-alert`, facility `auth`. Funciona de dentro do sandbox do coletor (`RestrictAddressFamilies=AF_UNIX`, `NoNewPrivileges`, que impedem `wall`). Nada sai da máquina.
+- **Quem decide é o código, a partir do banco:** incidente ativo com severidade high/critical (de novo a cada subida, inclusive pelo agravante de sondagem), qualquer `post_login_activity` ou `integrity_change`, e toda ação de escrita aguardando aprovação (com o comando `show-action`).
+- **Uma vez só:** tabela `alerts` com chave (objeto, id, motivo), criada pelo próprio módulo em bancos antigos (`CREATE TABLE IF NOT EXISTS`), sem migração.
+- **Texto do atacante sanitizado:** usuário e comando passam por `sanitize`; alerta lido num terminal não vira injeção de sequência ANSI (teste com `\x1b[2J`).
+- **Falha não derruba a coleta:** journal indisponível ou erro de SQL nos alertas é registrado e a coleta segue.
+- **Leitura:** `journalctl -t sysopai-alert -f`; `cli.py alerts --hours 24`; e o aviso no login de cada integrante (`deploy/profile.d/sysopai-alerts.sh`, instalar em `/etc/profile.d/`), que lê o journal pelo grupo `systemd-journal`.
+
 ## Passo 15 — Hardening (em andamento)
 
 ### 15.1 SSH e sobras da imagem (29/11/2026)
@@ -864,7 +898,7 @@ Mantido por decisão da equipe: login por **senha** no `opad`, compartilhada pel
 - Console 10.10.0.2: provavelmente a mesma imagem (chaves de host, autologin, `orangepi`); conferir.
 - `dnsmasq` reiniciando a cada 5 s desde o boot (contador > 9200): não acha `10.10.0.1` para escutar.
 - Jail `recidive` no fail2ban e janela longa no SYSOP-AI para força bruta lenta (FN de L3 e L8).
-- Detecção pós-login (IP/MAC novo, `authorized_keys`, usuário novo) e troca do MAC do gateway (ARP spoofing).
+- Pós-login: regra de `auditd` para `authorized_keys` e episódio de laboratório (13.16). Troca do MAC do gateway (ARP spoofing).
 - Fila do LLM com prioridade e teto por MAC: um atacante na LAN com vários IPs enche a fila (70 a 140 s por incidente).
 - `orangepi-ramlog`: conferir se o journal sobrevive a reboot (evidências).
-- Alertas: nenhuma notificação chega ao administrador hoje.
+- `dnsmasq`: resolvido com `bind-dynamic` (29/11/2026, 21:40); o `end0` está sem link porque o console foi desligado de propósito. Revisar o console (mesma imagem) antes de religar.
