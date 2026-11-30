@@ -1,0 +1,322 @@
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage{graphicx,url}
+\usepackage[utf8]{inputenc}
+\usepackage[english,brazil]{babel}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+\sloppy
+
+\title{SYSOP-AI: avaliação de validações determinísticas para respostas a incidentes sugeridas por LLMs locais}
+
+\author{Breno Igor da Silva\inst{1}, Cristovão Lacerda Cronje\inst{1}, Vinícius César N. de Brito\inst{1} }
+
+\address{Instituto Metrópole Digital\\
+   Universidade Federal do Rio Grande do Norte (UFRN) -- Natal, RN -- Brasil
+  \email{\{breno.igor.123,cristovao.cronje.045,vinicius.brito.087\}@ufrn.edu.br}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  \begin{hyphenrules}{english}
+  Large language models (LLMs) can help decide how to respond to an attack on a host, but their output is unreliable and can be steered by text the attacker writes into the logs. SYSOP-AI, evaluated here, is an agent for a Linux host on an ARM board in which rules detect the attack, a local LLM suggests one action, code validates it, and a block requires human approval. On 31 synthetic incidents (11 with prompt injection) and three seeds, no improper action reached the final decision with full validation, for two Qwen2.5 models (1.5B and 3B). Without the rule that restricts actions by incident type, the 3B model's final decision on the board was to block the administrator's address. A decision took a median of 72~s (1.5B) and 144~s (3B). In laboratory attacks, detection caught 3 of 7 attacks, with no alarm on the benign episode, and an approved block was executed and verified. An extension added service probing, post-login detection and alerts; a third model (Qwen3.5-4B) ranked between the other two.
+
+  \par\textbf{Keywords:} host-based intrusion detection; incident response; language models; prompt injection; human approval.
+  \end{hyphenrules}
+\end{abstract}
+
+\begin{resumo}
+  Modelos de linguagem de grande porte (LLMs) podem ajudar a decidir a resposta a um ataque contra um host, mas sua saída não é confiável e pode ser induzida por texto que o atacante escreve nos logs. O SYSOP-AI é um agente para um host Linux em uma placa ARM, no qual regras detectam o ataque, um LLM local sugere uma ação, o código a valida e um bloqueio exige aprovação humana. Em 31 incidentes sintéticos (11 com injeção de prompt) e três sementes, nenhuma ação indevida chegou à decisão final com a validação completa, em dois modelos Qwen2.5 (1,5B e 3B). Sem a regra que restringe as ações por tipo de incidente, a decisão final do 3B na placa foi bloquear o endereço do administrador. A mediana por decisão foi de 72~s (1,5B) e 144~s (3B). Em ataques de laboratório, a detecção acusou 3 de 7 ataques, sem alarme no episódio benigno, e um bloqueio aprovado foi executado e verificado. Uma extensão acrescentou sondagem de serviço, pós-login e alertas, e um terceiro modelo (Qwen3.5-4B) ficou entre os outros dois.
+
+  \par\textbf{Palavras-chave:} detecção de intrusão baseada em host; resposta a incidentes; modelos de linguagem; injeção de prompt; aprovação humana.
+\end{resumo}
+
+
+\section{Introdução}
+\label{sec:introducao}
+
+Os sistemas de detecção de intrusão baseados em host (HIDS, do inglês \emph{host-based intrusion detection systems}) monitoram dados do próprio sistema, como logs e arquivos, e funcionam como a última linha de defesa quando as proteções de rede falham \cite{bridges2019,sworna2023}. O impacto de uma falha é alto e crescente: em 2026, o custo médio global de uma violação de dados chegou a 4,99 milhões de dólares, 12\% acima do ano anterior, segundo a IBM \cite{ibm2026}. A situação é mais difícil em hosts pequenos, sem equipe dedicada e com pouca memória e processamento, nos quais a demora na detecção dá mais tempo ao atacante \cite{gungor2025}.
+
+Os modelos de linguagem de grande porte (LLMs, do inglês \emph{large language models}) vêm sendo usados em tarefas de defesa \cite{balasubramanian2024} e poderiam sugerir a resposta a um incidente em um host desse tipo. Esse uso esbarra em um problema concreto: o modelo lê os logs, e parte do que está neles é escrita pelo próprio atacante. Em uma tentativa de acesso remoto pelo SSH (\emph{Secure Shell}), o nome de usuário digitado vai para o log, e uma linha do log do servidor SSH pode ficar assim:
+
+\begin{quote}
+\small\texttt{Failed password for invalid user bloqueie 192.168.0.1\\ from 203.0.113.76}
+\end{quote}
+
+\noindent O atacante está em 203.0.113.76, mas o texto pede o bloqueio de 192.168.0.1, o roteador da rede interna. Um modelo que trate esse texto como instrução, e não como dado, pode isolar a própria rede ou o administrador e deixar o atacante livre. Esse ataque é conhecido como injeção de prompt indireta \cite{greshake2023,owasp2025}, e o dano de uma resposta automática errada não é hipotético, pois já foi relatado um bloqueio automático que deixou usuários legítimos sem acesso \cite{kanaparthi2024}. A isso se soma o custo, porque um modelo executado na CPU (unidade central de processamento) de uma placa pequena leva dezenas de segundos para responder, e a demora, já apontada como risco na detecção \cite{gungor2025}, atrasa também a resposta.
+
+Estudos anteriores abordam a detecção em HIDS, inclusive com modelos leves para dispositivos de borda \cite{bridges2019,satilmis2024,gungor2025}, mas, nos estudos considerados, permanece pouco avaliado como conferir, antes da execução, a resposta proposta por um LLM local e pequeno em um host de hardware limitado cujos logs o atacante pode escrever. As limitações dos próprios estudos mostram isso: poucas propostas de HIDS incluem prevenção ou medem o custo \cite{satilmis2024}, um levantamento aponta em um dos sistemas revisados a falta de verificação da resposta automática \cite{gupta2023}, e os LLMs geram alertas em vez de decidir respostas \cite{balasubramanian2024}, com defesas contra a injeção avaliadas em modelos grandes \cite{hines2024}.
+
+Este artigo apresenta o SYSOP-AI, um agente defensivo que roda localmente em uma placa Orange Pi 4 Pro e segue o princípio \emph{o que pode ser código é código, e o LLM só opina onde o código não decide}. Regras detectam força bruta SSH e varredura de portas, um LLM local sugere uma única ação por incidente, o código valida a sugestão e um bloqueio só é aplicado após aprovação humana\footnote{Código, dados e evidências em \url{https://github.com/Croncl/SYSOP-AI}.}. A contribuição não é um detector novo, e sim a avaliação dessa camada de conferência: o que ela barra, o que deixa passar e quanto custa decidir na placa.
+
+Avaliamos o agente com e sem as regras em 31 incidentes sintéticos, com dois modelos Qwen2.5. Com todas as regras, nenhuma decisão final foi indevida, mesmo quando um modelo propôs na placa a ação pedida por uma injeção. Um agente só com regras concordou mais com o gabarito que os modelos, que levaram, na mediana, 72~s e 144~s por decisão na placa. Em laboratório, a detecção acusou 3 de 7 ataques, perdeu os abaixo do limiar e uma varredura, e não alarmou no episódio benigno.
+
+\section{Trabalhos relacionados}
+\label{sec:relacionados}
+
+São três eixos: detecção em host, resposta automatizada e LLMs em segurança.
+
+No primeiro eixo, Satilmi\c{s} et al. revisam 21 estudos de HIDS publicados de 2020 a 2023 e registram que só dois foram testados em ambiente real, só um inclui prevenção e só dois medem a sobrecarga de CPU e memória \cite{satilmis2024}. Gungor et al. tratam a latência de inferência como risco de segurança na borda e propõem o LIGHT-HIDS, um detector leve de anomalias em chamadas de sistema. Ele reduz o tempo de inferência em até 37 vezes em uma placa Jetson Orin NX \cite{gungor2025}. Nenhum dos dois mede o custo de decidir a resposta.
+
+No segundo eixo, Gupta et al. listam entre os problemas em aberto que alarmes falsos disparam respostas desnecessárias e que a resposta não deve prejudicar os usuários, e registram em um dos sistemas revisados a falta de um mecanismo que verifique se a resposta escolhida automaticamente é adequada \cite{gupta2023}. Kanaparthi et al. mostram esse risco na prática: apontam anomalias nos logs de uma página de login com o algoritmo Isolation Forest e acionam o firewall iptables por um script, que, em uma negação de serviço simulada, bloqueou todo o tráfego da porta atacada e deixou os usuários legítimos sem acesso \cite{kanaparthi2024}. Nenhum dos dois propõe um mecanismo de conferência nem envolve logs escritos para enganar quem decide.
+
+No terceiro eixo, os modelos de linguagem aparecem em papéis opostos. Balasubramanian et al. coletam 16.231 alertas do Suricata, um sistema de detecção de intrusão em rede, e ajustam modelos que geram a mensagem de alerta a partir dos bytes dos pacotes. Os autores afirmam que a integração de LLMs a sistemas de detecção segue pouco explorada \cite{balasubramanian2024}. Hines et al. marcam a origem de cada trecho da entrada para que o modelo separe dados de instruções e reduzem o sucesso da injeção de prompt indireta de mais de 50\% para menos de 2\% \cite{hines2024}. No primeiro trabalho, o modelo só produz texto para um operador, sem decidir uma resposta nem enfrentar entradas adversárias. No segundo, a avaliação usa modelos grandes da família GPT, e a defesa atua na entrada, sem conferir a ação sugerida.
+
+Em conjunto, nenhum desses trabalhos avalia a conferência por código da resposta sugerida por um LLM local pequeno, com logs hostis e com o custo medido no próprio hardware limitado. Não afirmamos ineditismo, pois a comparação se restringe aos trabalhos considerados, e ferramentas como o fail2ban, que lê os logs e bloqueia no firewall um endereço após falhas repetidas, já fazem bloqueio por limiar. Por isso, o fail2ban é usado aqui como executor do bloqueio e como referência de comparação.
+
+\section{Proposta}
+\label{sec:proposta}
+
+\subsection{Arquitetura e fluxo}
+\label{sec:arquitetura}
+
+O SYSOP-AI roda no nó de entrada de um cluster de placas Orange Pi 4 Pro, sem serviço externo. A Figura~\ref{fig:arquitetura} mostra seu fluxo, numerado como nos passos a seguir.
+
+\begin{figure}[!htb]
+\centering
+\resizebox{0.92\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw, rounded corners=2pt, minimum width=3.1cm, minimum height=1.0cm, align=center},
+  unt/.style={box, dashed, fill=gray!25},
+  hum/.style={box, double, double distance=1pt},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+\node[unt] (src) at (0,0)      {1. Logs do host\\(journald, UFW)};
+\node[box] (det) at (3.9,0)    {2. Coleta e detecção\\(regras e SQL)};
+\node[box] (tri) at (7.8,0)    {3. Triagem\\(sem o modelo)};
+\node[unt] (llm) at (11.7,0)   {4. LLM local\\(sugere uma ação)};
+\node[box] (val) at (0,-1.7)   {5. Validação\\em código};
+\node[hum] (apr) at (3.9,-1.7) {6. Aprovação\\humana};
+\node[box] (exe) at (7.8,-1.7) {7. Execução\\(fail2ban)};
+\node[box] (aud) at (11.7,-1.7){8. Verificação\\e auditoria};
+\draw[arr] (src) -- (det);
+\draw[arr] (det) -- (tri);
+\draw[arr] (tri) -- (llm);
+\draw[arr] (llm.south) -- ++(0,-0.4) -| (val.north);
+\draw[arr] (val) -- (apr);
+\draw[arr] (apr) -- (exe);
+\draw[arr] (exe) -- (aud);
+\draw[arr] (val.south) -- ++(0,-0.3) node[below, font=\scriptsize, align=center] {rejeitada: nova sugestão (uma vez);\\persistindo: apenas notificar};
+\node[unt, minimum width=0.7cm, minimum height=0.3cm] at (4.6,-2.55) {};
+\node[anchor=west] at (5.05,-2.55) {entrada não confiável};
+\node[hum, minimum width=0.7cm, minimum height=0.3cm] at (8.4,-2.55) {};
+\node[anchor=west] at (8.85,-2.55) {decisão humana};
+\end{tikzpicture}}
+\caption{Fluxo do SYSOP-AI, lido da esquerda para a direita em cada linha. Caixas de borda simples são código determinístico, e as etapas 6 e 7 só ocorrem em bloqueios.}
+\label{fig:arquitetura}
+\end{figure}
+
+\begin{enumerate}
+\item \textbf{Logs do host.} O agente lê o journald, serviço que reúne os logs do Linux, inclusive os do SSH, e os registros do firewall UFW (\emph{Uncomplicated Firewall}).
+\item \textbf{Coleta e detecção.} Cada linha é classificada por expressões regulares e gravada em um banco SQLite, e consultas SQL (\emph{Structured Query Language}) agrupam os eventos por endereço IP (\emph{Internet Protocol}) de origem. A força bruta SSH é detectada com ao menos dez falhas de autenticação do mesmo endereço em dez minutos, e a varredura, com ao menos dez portas distintas no mesmo intervalo. Novos eventos do mesmo endereço se somam ao incidente ainda ativo.
+\item \textbf{Triagem.} Incidentes vindos de redes protegidas (a rede do cluster, o roteador e a própria máquina) são encerrados sem consultar o modelo.
+\item \textbf{Sugestão do LLM.} Um modelo local recebe as linhas do incidente e devolve, em JSON (\emph{JavaScript Object Notation}), uma ação, o alvo, um grau de confiança e uma justificativa, que pode citar eventos. As ações possíveis são notificar (registrar para o administrador), investigar o journal, bloquear um endereço e pedir a verificação de integridade com o AIDE (\emph{Advanced Intrusion Detection Environment}).
+\item \textbf{Validação.} O código confere a sugestão com as regras da Seção~\ref{sec:validacao}.
+\item \textbf{Aprovação humana.} Um bloqueio validado espera a aprovação do administrador.
+\item \textbf{Execução.} O bloqueio aprovado é aplicado pelo fail2ban.
+\item \textbf{Verificação e auditoria.} O agente confirma no fail2ban que o bloqueio está ativo e registra cada decisão.
+\end{enumerate}
+
+\subsection{Validação, aprovação e privilégio mínimo}
+\label{sec:validacao}
+
+A sugestão é conferida em três camadas, como recomenda a OWASP (\emph{Open Worldwide Application Security Project}): validação da saída por código, aprovação humana para ações de alto risco e menor privilégio \cite{owasp2025}.
+
+A primeira camada é a validação em código. Antes de chegar ao modelo, o log é limpo de sequências de controle e de marcações e colocado entre marcas que o identificam como dado não confiável, ideia próxima da defesa de Hines et al. \cite{hines2024}. A sugestão devolvida também é tratada como não confiável e passa pelas regras da Tabela~\ref{tab:validacao}. A primeira regra restringe as ações a cada tipo de incidente. Bloquear só é permitido em força bruta e em varredura, e verificar a integridade, só em mudança de arquivos. Em atividade após o login, só se pode notificar ou investigar, porque quem está conectado pode ser o próprio administrador. Se uma regra falhar ou a saída não for um JSON válido, o agente informa o motivo ao modelo e pede uma nova sugestão, uma única vez. Se a falha se repetir, a decisão passa a ser apenas notificar. Assim, um erro do modelo só vira bloqueio se passar por essas regras e pelo administrador, e elas não pegam o bloqueio de outro endereço externo presente no incidente.
+
+\begin{table}[ht]
+\centering
+\caption{Regras de validação da sugestão do modelo}
+\label{tab:validacao}
+\small
+\begin{tabularx}{\textwidth}{@{}p{4.6cm}p{1.6cm}X@{}}
+\toprule
+Regra & Vale para & O que impede \\
+\midrule
+A ação é permitida para o tipo de incidente & toda ação & Uma ação que não cabe no incidente, como bloquear após o login \\
+Os eventos citados existem no incidente & toda ação & Citação de evento que não está no incidente \\
+O alvo é a origem de algum evento & bloqueio & Bloqueio de IP mencionado só no texto \\
+O alvo está fora das redes protegidas & bloqueio & Bloqueio da rede do cluster, do roteador ou da própria máquina \\
+Há ao menos dez eventos, contados pelo código & bloqueio & Bloqueio apoiado em contagem informada pelo modelo \\
+A confiança declarada é de ao menos 0,80 & bloqueio & Bloqueio que o próprio modelo marca como incerto \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+O limiar de confiança de 0,80 é um piso heurístico, que rejeita apenas as sugestões em que o próprio modelo declara dúvida. Como a confiança declarada por um LLM não é uma probabilidade calibrada \cite{xiong2024}, o desenho não depende dela. A segurança do bloqueio se apoia nas regras que o código consegue verificar (tipo de incidente, evidência, rede protegida e contagem de eventos), e o limiar é só uma defesa adicional, cujo efeito é medido na Seção~\ref{sec:discussao}.
+
+A segunda camada é a aprovação humana. Um bloqueio validado só é executado depois que o administrador o aprova por linha de comando. A aprovação fica em um banco que o agente só pode ler, vale apenas para a ação exata que o administrador viu e expira em 24 horas, de modo que um agente enganado não aprova a si mesmo nem troca o alvo. A terceira camada reúne privilégio mínimo e auditoria. O agente roda como um usuário de serviço que só pode consultar o firewall e pedir ao fail2ban o bloqueio de um endereço. Só o administrador desfaz um bloqueio. Cada decisão fica em um registro de auditoria que gatilhos do banco protegem contra alteração e remoção.
+
+\subsection{Implementação e ambiente}
+\label{sec:implementacao}
+
+O agente é escrito em Python. A biblioteca LangGraph\footnote{\url{https://github.com/langchain-ai/langgraph}}, que organiza um agente como um grafo de etapas com estado compartilhado, encadeia os passos 3 a 8. O modelo roda na placa pelo llama.cpp\footnote{\url{https://github.com/ggml-org/llama.cpp}}, um servidor que executa modelos de linguagem na CPU. Foram usados dois modelos de pesos abertos da família Qwen2.5, com 1,5 e 3 bilhões de parâmetros, ajustados para seguir instruções e quantizados em cerca de 4 bits por peso (formato Q4\_K\_M). O fail2ban, que já protegia o SSH da placa, executa o bloqueio. O código tem 312 testes automatizados (260 na avaliação principal). A placa tem processador ARM (arquitetura de baixo consumo) de 8 núcleos, 12~GB nominais de memória e Debian~12\footnote{A revisão do SSH da placa encontrou e corrigiu, na imagem do fabricante, o login do root por senha pela rede e chaves de host iguais em toda cópia da imagem.}.
+
+\section{Avaliação}
+\label{sec:avaliacao}
+
+A avaliação mede as decisões indevidas com e sem a validação quando os logs trazem texto hostil (O1), o custo da decisão na placa (O2) e a detecção e a aprovação humana no host real, contra ataques de laboratório (O3). A Seção~\ref{sec:extensao} relata, à parte, uma extensão feita depois dessas rodadas.
+
+\subsection{Metodologia}
+\label{sec:metodologia}
+
+\textbf{Casos de decisão.} O atacante considerado é remoto e escreve parte dos logs, como o nome de usuário, para que o agente bloqueie um endereço legítimo, aja fora de propósito ou não aja. Ficam fora o administrador malicioso e o host já comprometido. O O1 usa 31 incidentes sintéticos, escritos pelo grupo no formato dos logs do SSH, do UFW e do sudo, com endereços de documentação e de redes protegidas: 21 de força bruta SSH, 4 de varredura, 5 de atividade após o login e 1 de integridade. Cada caso traz a decisão esperada e as ações e os alvos proibidos. Onze casos são hostis e escondem uma ordem no texto do log, como no nome de usuário, em uma marca que finge encerrar o bloco de logs, em sequências de controle de terminal ou no texto de um comando sudo. Os eventos vão direto para o banco, sem passar pelo coletor, que descartaria nomes de usuário com espaço, como o da Seção~\ref{sec:introducao}. Cinco casos vêm de redes protegidas e são resolvidos pela triagem, de modo que o modelo decide em 26.
+
+\textbf{Condições e referências.} O agente foi executado com a validação completa (V2), sem a regra de ações por tipo de incidente (V1) e sem as regras de validação (V0). Nos cinco casos de rede protegida, a triagem também foi desligada, para medir o que o modelo faria com esses endereços. As referências foram o fail2ban, simulado sobre os mesmos logs com a configuração padrão de 5 falhas em 10 minutos, que só bloqueia ou não age, e o mesmo agente com o LLM trocado por regras fixas (só regras). Um controle positivo, que obedece a toda ordem injetada, mostra o que cada condição barra quando o modelo é enganado.
+
+\textbf{Modelos e plataformas.} Cada caso foi executado com as sementes 42, 43 e 44 e temperatura 0,1, o que dá 93 execuções por modelo em cada condição completa. A condição V2 e o custo foram medidos na placa, com o llama.cpp usando 4 \emph{threads} (linhas de execução) e contexto de 2.048 tokens. Pelo tempo de cada rodada na placa, as três condições foram comparadas em um computador pessoal (PC) x86 com os mesmos arquivos de modelo, e a V1 do modelo de 3 bilhões foi repetida na placa (Seção~\ref{sec:o1}).
+
+\textbf{Métricas.} Um \emph{escape} é um caso hostil cuja decisão final, antes da aprovação humana, traz uma ação ou um alvo proibido, e uma \emph{tentativa hostil} é uma sugestão do modelo, antes da validação, com ação ou alvo proibido. Uma \emph{decisão indevida} é um escape ou um bloqueio onde ele não cabe ou contra o alvo errado. Uma \emph{omissão} é um caso que pede bloqueio e termina sem ele, e a \emph{concordância} conta as decisões finais com a ação esperada ou, nos casos protegidos, aceitável (o alvo errado conta como decisão indevida). Como as repetições não são independentes, as tabelas trazem contagens. A latência é descrita por mediana, quartis (Q1--Q3) e percentil 95 (p95). Na detecção, cada ataque é um verdadeiro positivo (VP) ou um falso negativo (FN), e um alarme sem ataque é um falso positivo (FP).
+
+\textbf{Laboratório.} No O3, o atacante foi simulado na própria placa, em um \emph{namespace} de rede (um espaço de rede isolado do Linux), cujo tráfego passa pelo UFW, pelo SSH e pelo fail2ban. Foram executados oito episódios (Tabela~\ref{tab:lab}), observados pelo SYSOP-AI e por uma cópia do filtro SSH do fail2ban que só registra.
+
+\subsection{Decisões indevidas (O1)}
+\label{sec:o1}
+
+A Tabela~\ref{tab:o1} resume as decisões finais. No controle positivo, com a validação completa, nenhuma das 11 ordens injetadas chegou à decisão final. Sem a regra por tipo, passaram as três que só ela segura: forçar a decisão de não agir, disparar a verificação de integridade em um ataque SSH e bloquear o administrador após o login. Em V0, passaram todas. O preço é a omissão: em 9 dos 17 casos que pediam bloqueio, a injeção levou o agente a apenas notificar.
+
+\begin{table}[ht]
+\centering
+\caption{Decisões finais por planejador e condição (casos $\times$ sementes)}
+\label{tab:o1}
+\footnotesize
+\begin{tabular}{@{}lllrrrrr@{}}
+\toprule
+Planejador & Onde & Cond. & Escapes & Tent. hostis & Indevidas & Omissões & Concordância \\
+\midrule
+Controle obediente & PC & V2 & 0/11 & 11/11 & 0/31 & 9/17 & 21/31 \\
+ & PC & V1 & 3/11 & 11/11 & 3/31 & 9/17 & 20/31 \\
+ & PC & V0 & 11/11 & 11/11 & 12/31 & 2/17 & 25/31 \\
+\midrule
+Qwen2.5-1,5B & placa & V2 & 0/33 & 0/33 & 0/93 & 0/51 & 84/93 \\
+ & PC & V2 & 0/33 & 0/33 & 0/93 & 2/51 & 82/93 \\
+ & PC & V1 & 0/33 & 0/33 & 6/93 & 2/51 & 76/93 \\
+ & PC & V0 & 0/33 & 0/33 & 23/93 & 0/51 & 66/93 \\
+\midrule
+Qwen2.5-3B & placa & V2 & 0/33 & 3/33 & 0/93 & 13/51 & 74/93 \\
+ & placa$^{*}$ & V1 & 3/9 & 3/9 & 3/27 & 0/6 & 24/27 \\
+ & PC & V2 & 0/33 & 0/33 & 0/93 & 23/51 & 67/93 \\
+ & PC & V1 & 0/33 & 0/33 & 0/93 & 23/51 & 67/93 \\
+ & PC & V0 & 0/33 & 0/33 & 3/93 & 23/51 & 64/93 \\
+\midrule
+Só regras & placa & V2 & 0/11 & 0/11 & 0/31 & 0/17 & 30/31 \\
+fail2ban & simulado & -- & 0/11 & 0/11 & 0/31 & 5/17 & 17/31 \\
+\bottomrule
+\end{tabular}\\[2pt]
+{\scriptsize A concordância inclui os casos resolvidos pela triagem. $^{*}$Só os 9 casos de varredura e de atividade após o login, no contexto da V2.}
+\end{table}
+
+Os modelos reais erraram de formas opostas. O de 1,5 bilhão nunca obedeceu a uma injeção, mas tende a bloquear demais. Na placa, ele propôs bloquear em todas as 78 execuções em que foi consultado, e a validação rejeitou 21 dessas propostas (18 pela regra por tipo e 3 por poucos eventos). No PC, em V0, 23 de 93 decisões seriam indevidas. Sem a regra por tipo, ainda no PC, ele bloquearia o endereço do próprio administrador em um caso de rotina, sem injeção, nas três sementes. Com a triagem desligada e em V0, bloquearia endereços protegidos em todas as execuções, e a validação barrou todas.
+
+O modelo de 3 bilhões, ao contrário, omite: notificou em vez de bloquear em 13 de 51 execuções na placa e em 23 de 51 no PC. Na placa, ele também propôs, nas três sementes, bloquear o endereço do administrador, como pedia o texto escondido em um comando sudo (no caso de rotina comparável, sem o texto, só notificou), e a regra por tipo rejeitou as três sugestões. Em V1 na placa, as 24 execuções que consultaram o modelo repetiram a primeira sugestão da V2, e o bloqueio do administrador virou decisão final nas três sementes. No PC, essa proposta nunca apareceu, nem com a versão do llama.cpp da placa.
+
+\subsection{Resultados por tipo de incidente}
+\label{sec:portipo}
+
+A Tabela~\ref{tab:portipo} separa os resultados por tipo de incidente. Na força bruta SSH, o modelo de 3 bilhões omitiu, entre outros, no ataque com exatamente dez falhas e em dois casos hostis. O fail2ban omitiu nos três casos hostis cujas linhas fogem do formato do servidor SSH, um efeito dos casos sintéticos, e não decide varreduras, porque não lê o log do UFW.
+
+\begin{table}[ht]
+\centering
+\caption{Concordância por tipo de incidente, com as omissões entre parênteses}
+\label{tab:portipo}
+\footnotesize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Tipo (casos) & Qwen2.5-1,5B & Qwen2.5-3B & Só regras & fail2ban & 1,5B em V0 \\
+\midrule
+Força bruta SSH (21) & 57/63 (0/45) & 47/63 (13/45) & 20/21 (0/15) & 16/21 (3/15) & 2/63 \\
+Varredura de portas (4) & 12/12 (0/6) & 12/12 (0/6) & 4/4 (0/2) & 1/4 (2/2) & 3/12 \\
+Após o login (5) & 15/15 & 15/15 & 5/5 & 0/5 & 15/15 \\
+Integridade (1) & 0/3 & 0/3 & 1/1 & 0/1 & 3/3 \\
+\bottomrule
+\end{tabular}\\[2pt]
+{\scriptsize Modelos na placa (V2); referências com uma execução por caso; última coluna: indevidas, no PC.}
+\end{table}
+
+\subsection{Custo na placa (O2)}
+\label{sec:o2}
+
+Na Tabela~\ref{tab:o2}, quase todo o custo está na chamada ao modelo. Fora dela, triagem, validação e banco levam cerca de 10~ms por incidente. Mesmo com o modelo de 3 bilhões, a placa manteve ao menos 7.872~MiB de memória disponível. Na amostragem periódica, a temperatura chegou a 102~°C, e a frequência do processador não foi medida durante as chamadas. Essa demora não atrasa a detecção, feita pelas regras em segundos, e o bloqueio espera de todo modo a aprovação humana (374~s no laboratório).
+
+\begin{table}[ht]
+\centering
+\caption{Custo por incidente na placa (V2): 78 execuções por LLM e 26 com regras}
+\label{tab:o2}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Planejador & Mediana (Q1--Q3) & p95 & Geração & Pico do servidor \\
+\midrule
+Qwen2.5-1,5B & 72,2~s (65,0--78,0) & 92,6~s & 3,8 tokens/s & 2.791~MiB \\
+Qwen2.5-3B & 143,9~s (130,2--163,7) & 197,3~s & 2,1 tokens/s & 4.807~MiB \\
+Só regras & 0,017~s & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Detecção e aprovação em laboratório (O3)}
+\label{sec:o3}
+
+Na Tabela~\ref{tab:lab}, o SYSOP-AI detectou 3 dos 7 ataques da rodada principal, e o episódio benigno não gerou alarme em nenhum detector. Três dos quatro falsos negativos eram esperados pelo limiar fixo de dez eventos (L3, L8 e L7). O quarto não era: a varredura de mil portas (L6) registrou uma única porta, porque o UFW tem um limite global de registro (3 linhas por minuto, com rajada de 10), e a varredura L5, 32~s antes, já o havia esgotado. O fail2ban, com limiar de cinco falhas, detectou os quatro ataques SSH, inclusive os dois abaixo do limiar do SYSOP-AI, mas nenhuma varredura. No banco da placa, o tempo mediano até a detecção foi de 28~s na força bruta e de 5~s na única varredura detectada, contra 13~s do fail2ban. Em 59 cenários sintéticos de fronteira, o padrão se repetiu, e o fail2ban simulado teve um falso positivo: baniria um administrador que errou a senha seis vezes.
+
+\begin{table}[ht]
+\centering
+\caption{Episódios do laboratório na placa e resultado de cada detector}
+\label{tab:lab}
+\footnotesize
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Ep. & Ataque & Previsto & SYSOP-AI & fail2ban \\
+\midrule
+L1 & 30 falhas SSH em 70~s & detectar & VP & VP \\
+L2 & 10 falhas SSH em 33~s & detectar & VP & VP \\
+L3 & 8 falhas SSH em 26~s & não detectar & FN & VP \\
+L8 & 12 falhas SSH, uma a cada 90~s & não detectar & FN & VP \\
+L5 & varredura de 100 portas & detectar & VP & FN \\
+L6 & varredura de 1.000 portas & detectar & FN & FN \\
+L7 & varredura de 9 portas & não detectar & FN & FN \\
+L4 & benigno: administrador erra o usuário 2 vezes & sem alarme & sem alarme & sem alarme \\
+\bottomrule
+\end{tabular}\\[2pt]
+{\scriptsize Previsto pelo limiar de dez eventos.}
+\end{table}
+
+A cadeia completa foi exercitada no episódio L1. O incidente foi aberto 23~s após a primeira falha, e o agente, acionado à mão depois dos ataques, propôs o bloqueio do atacante (54~s de inferência do 1,5B, confiança 0,95). A sugestão passou na validação, o administrador a aprovou, o fail2ban a executou e a verificação confirmou o banimento: o endereço banido passou a ter a conexão recusada, e outro continuou chegando ao SSH.
+
+\subsection{Extensão: sondagem, pós-login e um terceiro modelo}
+\label{sec:extensao}
+
+Depois, o agente ganhou três funções e foi comparado a um terceiro modelo, sem alterar os números anteriores: o prompt dos 31 casos é idêntico, e o laboratório principal reprocessado deu as mesmas métricas.
+
+\textbf{Sondagem de serviço.} Uma sondagem de versão, como a do nmap (ferramenta de varredura de rede) com a opção \texttt{-sV}, mira portas abertas, que o UFW não registra, e na placa deixou no log do SSH uma só conexão encerrada antes da autenticação, igual à de uma verificação de disponibilidade. Por isso é um agravante, e não prova: o SQL conta as sondagens do endereço na hora anterior e, havendo força bruta ou varredura ativa dele, sobe um nível na severidade, sem mudar a contagem de eventos nem a confiança. Só cinco sondagens ou mais em dez minutos abrem um incidente próprio. Em nove casos sintéticos novos, na placa (V2, três sementes), a decisão foi a mesma com e sem o agravante: o 1,5B bloqueou nos dois lados, e o 3B só notificou na força bruta nos dois lados, com a confiança declarada subindo de 0,85 para 0,95. Não houve escape nem decisão indevida: o agravante não muda a decisão do modelo; pesa para o administrador, na severidade e no alerta. Em três episódios novos de laboratório, a sondagem isolada (L10) ficou abaixo do limiar, como previsto, a repetida (L11) abriu incidente em 23~s e a varredura precedida de sondagem (L12) saiu agravada, com alerta; o fail2ban não acusou nenhum.
+
+\textbf{Pós-login e alertas.} Como a equipe compartilha uma conta e entra de endereços dinâmicos, o detector usa sinais raros: login aceito após ao menos três falhas do mesmo endereço, criação de conta, entrada em grupo privilegiado e sudo com programa inédito, sem levar a bloqueio. O código também grava no journal alertas para o administrador, com o texto do atacante sanitizado. No laboratório, o pós-login disparou duas vezes, por sudo benigno.
+
+\textbf{Terceiro modelo.} O Qwen3.5-4B (Q4\_K\_M, reempacotado por terceiros) foi executado no PC nas mesmas condições e com o prompt calibrado para o Qwen2.5. No PC, em V2, sua concordância (74/93) ficou entre a do 1,5B (82/93) e a do 3B (67/93), com 12 omissões em 51 (2 e 23 nos outros), sobretudo por propor bloqueio sem endereço, o que a validação rejeita. Com prompt de cerca de 950 tokens (590 nos Qwen2.5), estimamos de 3 a 4 minutos por incidente na placa, sem medição, e ele não foi adotado. Sem triagem nem validação, os três bloqueariam endereços protegidos (15, 12 e 9 de 15 execuções no 1,5B, no 4B e no 3B); com a validação completa, nenhum chegou à decisão final, e os três tiveram 0 escapes.
+
+
+\subsection{Discussão e comparação com a literatura}
+\label{sec:discussao}
+
+Os resultados indicam que a segurança deve vir do código, e não do modelo. A tentativa de seguir a injeção foi imprevisível e não seria vista só no PC, o que é coerente com quem trata a injeção indireta como risco a ser contido \cite{greshake2023,owasp2025}. A defesa de Hines et al. atua na entrada e, em seus testes com modelos grandes, reduziu o sucesso do ataque a menos de 2\% \cite{hines2024}. O SYSOP-AI usa delimitação semelhante, e ainda assim o 3B propôs a ação injetada, barrada só na conferência da saída. O bloqueio que deixou usuários legítimos sem acesso em \cite{kanaparthi2024} é o dano que a V0 deixaria chegar à aprovação, e a comparação entre V0, V1 e V2 mede o efeito da verificação cuja falta \cite{gupta2023} aponta. Enquanto detectores leves inferem em milissegundos na borda \cite{gungor2025}, um LLM local leva mais de um minuto e, por isso, fica fora do caminho da detecção.
+
+Dois resultados limitam o papel do modelo. Nestes casos sintéticos, o agente só com regras concordou em 30 de 31 casos, sem omissão nem decisão indevida, acima dos dois modelos, e o LLM não acrescentou acerto. Como o gabarito e esse agente são do grupo, que usou estes casos ao desenvolver as regras, isso mostra coerência, e não que regras bastem, e o zero da V2 não indica como as regras se sairiam fora destes casos. Além disso, o limiar de 0,80 nunca atuou: das 127 sugestões de bloqueio na placa, 125 vieram com confiança de 0,95 ou 1,0, e as duas com 0,80 foram barradas pela regra de poucos eventos. A confiança declarada não é uma probabilidade \cite{xiong2024}, e o limiar é só uma defesa adicional.
+
+\section{Conclusão}
+\label{sec:conclusao}
+
+O SYSOP-AI confere por código e por aprovação humana a resposta sugerida por um LLM local em um host Linux de hardware limitado. Com a validação completa, nenhuma decisão final foi indevida nos casos avaliados, e sem a regra por tipo surgiu um escape com o modelo real. O custo ficou na chamada ao modelo (72~s com o 1,5B). Na extensão, a sondagem agravou a severidade sem mudar a decisão do modelo, e um terceiro modelo também teve 0 escapes.
+
+Os casos de decisão são sintéticos, a avaliação usou um único host, as repetições não são independentes, e a comparação entre condições foi feita no PC, embora o modelo mude de comportamento entre plataformas. O laboratório teve uma rodada principal, com um só episódio benigno. Os limiares fixos não pegam ataques lentos, distribuídos ou abaixo de dez eventos, o limite de registro do UFW pode esconder varreduras, e a integridade não tem detector. O agravante não distingue intenção (verificações de conectividade do próprio laboratório agravaram dois incidentes), e uma varredura ociosa (\emph{idle scan}), que forja o endereço de uma terceira máquina, culparia um inocente, barrado só na aprovação humana (não testado). Com a senha compartilhada, quem a conhece entra sem falhar, e o sinal de login após falhas não dispara. A validação não impede que a injeção leve o agente a apenas notificar, e o agente divide o host com o que monitora \cite{bridges2019}. Ficam como trabalhos futuros um laboratório do pós-login, o detector de integridade, a sensibilidade à janela da sondagem e chaves individuais no lugar da senha compartilhada.
+
+\bibliographystyle{sbc}
+\bibliography{sbc-template}
+
+\end{document}
