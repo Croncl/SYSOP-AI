@@ -25,11 +25,11 @@ journald · UFW · fail2ban · AIDE · (auditd, fase 2)
 - Ferramentas novas propostas pelo agente só valem após validação AST, sandbox sem rede e aprovação humana.
 
 ## Estado
-Passos 1 a 11 concluídos; passo 13 (testes) em andamento; 12 (auditoria) e 15 (hardening) pendentes; 14 (deploy) em andamento. **209 testes** passando (26/11/2026, após as correções da seção 13.14). Detalhes, medições e decisões em [`docs/IMPLANTACAO.md`](docs/IMPLANTACAO.md).
+Passos 1 a 11 concluídos; passo 13 (testes) em andamento; 12 (auditoria) e 15 (hardening) pendentes; 14 (deploy) em andamento. **287 testes** passando (29/11/2026, com a sondagem de serviço da seção 13.15); hardening do SSH e da imagem no passo 15.1. Detalhes, medições e decisões em [`docs/IMPLANTACAO.md`](docs/IMPLANTACAO.md).
 
 **LLM do nó Plan: Qwen2.5-1.5B** (Q4_K_M) via `llama.cpp` em container podman, `127.0.0.1:8080`, ≈ 50 s por incidente [Medido]. Escolhido em um A/B contra o Qwen2.5-3B (≈ 120 s por incidente); em 06/11/2026 o Spark-X2.6-1.7B e o Qwen3-1.7B foram testados e reprovados (ver passo 13, seção 13.13). **Nada é em tempo real.**
 
-Detectores prontos: força bruta no SSH (um incidente por ataque, consolidado) e **port scan** (validado na placa em 04/11/2026; ver o passo 13.10). Faltam: detecção de atividade pós-login, auditd, dashboard, alertas, unidades `systemd` do coletor e do agente e hardening de produção. O container do LLM já sobe sozinho no boot (passo 14.1), e a cadeia de aprovação do ban (o administrador aprova, o serviço executa e verifica) foi validada de ponta a ponta na placa em 07/11/2026 (passo 14.3).
+Detectores prontos: força bruta no SSH (um incidente por ataque, consolidado) e **port scan** (validado na placa em 04/11/2026; ver o passo 13.10). **Sondagem de serviço** (`nmap -sV`, banner grabbing): agravante de port scan e força bruta do mesmo IP em até 60 min e, repetida, incidente próprio `service_probe` (passo 13.15; falta rodar no laboratório). Faltam: detecção de atividade pós-login, auditd, dashboard, alertas, unidades `systemd` do coletor e do agente e hardening de produção. O container do LLM já sobe sozinho no boot (passo 14.1), e a cadeia de aprovação do ban (o administrador aprova, o serviço executa e verifica) foi validada de ponta a ponta na placa em 07/11/2026 (passo 14.3).
 
 ## Estrutura
 | Pasta | Conteúdo |
@@ -60,6 +60,7 @@ Avaliar um modelo novo para o Plan: `bash ab_harness/run_all.sh quick` (ver `ab_
 Feito e validado no **Orange Pi 4 Pro** (Debian, aarch64). **Outros Linux são viáveis**, com ajustes pequenos; os testes unitários já passam em Debian 13 x86_64, mas o sistema completo só foi executado na placa. Alvo primário: Debian e Ubuntu (systemd/journald, UFW, `fail2ban`). Em outras distribuições, a unidade SSH, a origem de log do firewall e o `fail2ban` mudam. O ponto mais sensível é `protected_networks`, que vem com a LAN do cluster e **precisa ser reescrita em cada instalação**. Avaliação completa e proposta no passo 13.11 do [`docs/IMPLANTACAO.md`](docs/IMPLANTACAO.md).
 
 ## Limites conhecidos
+- Uma sondagem de versão isolada deixa **uma** linha no sshd, igual à de um health check: o sistema a usa como agravante, não como prova. A correlação é por IP, e na LAN IP e MAC são falsificáveis.
 - O LLM é **conselheiro**: a segurança vem das validações em código, e o modelo não é prova de nada.
 - Latência alta em 6×A55 com ≈10 GB/s de banda; o gargalo é o prefill do prompt.
 - Testes de A/B são sintéticos, com 1 repetição por caso nos números atuais.

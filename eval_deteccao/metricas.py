@@ -8,7 +8,7 @@ Unidade de contagem: o EPISÓDIO do gabarito (um ataque de um IP numa janela de 
 Detecções repetidas do mesmo episódio contam uma vez (ficam como "duplicatas").
 
 Gabarito (CSV): episodio,tipo,ip,inicio,fim,esperado,ferramenta,notas
-  tipo      ssh_bruteforce | port_scan | benigno
+  tipo      ssh_bruteforce | port_scan | service_probe | benigno
   inicio/fim  epoch em segundos (o lab/ataque.sh grava assim)
   esperado  detectar | nao_detectar (o que o projeto PREVÊ; o FN previsto continua sendo FN, mas fica explicado)
 
@@ -37,8 +37,8 @@ from u3_report import wilson  # noqa: E402
 
 from eval_deteccao import fail2ban_sim, replay  # noqa: E402
 
-KINDS = ("ssh_bruteforce", "port_scan")
-WINDOW_S, SSH_THRESHOLD, PORT_THRESHOLD = 600, 10, 10
+KINDS = ("ssh_bruteforce", "port_scan", "service_probe")
+WINDOW_S, SSH_THRESHOLD, PORT_THRESHOLD, PROBE_THRESHOLD = 600, 10, 10, triage.PROBE_THRESHOLD
 SSHD_IDS = ("sshd", "sshd-session")
 F2B_BAN = re.compile(r"\[(?P<jail>[^\]]+)\]\s+Ban\s+(?P<ip>[0-9A-Fa-f.:]+)")
 F2B_LOG_TS = re.compile(r"^(?P<dt>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)")
@@ -155,7 +155,7 @@ def _max_in_window(ts: list[float], w: float = WINDOW_S) -> int:
 
 def evidence(ep: dict, entries: list[dict], grace: float = 60.0) -> dict:
     """O que o journal mostra daquele IP no episódio, pelas mesmas regras da triagem."""
-    fails, ufw, ports_ts, raw_ssh_unparsed = [], [], [], 0
+    fails, ufw, ports_ts, probes, raw_ssh_unparsed = [], [], [], [], 0
     ports: set[int] = set()
     for e in entries:
         t = replay.ts_of(e)
@@ -168,6 +168,8 @@ def evidence(ep: dict, entries: list[dict], grace: float = 60.0) -> dict:
         ip = norm(c["src_ip"] or "")
         if c["label"] == "bruteforce" and ip == ep["ip"]:
             fails.append(t)
+        elif c["event_type"] == "ssh_probe" and ip == ep["ip"]:
+            probes.append(t)
         elif c["event_type"] == "ufw_block" and ip == ep["ip"]:
             ufw.append(t)
             m = triage.DPT.search(msg)
@@ -181,7 +183,8 @@ def evidence(ep: dict, entries: list[dict], grace: float = 60.0) -> dict:
     for t, _ in ports_ts:
         win_ports = max(win_ports, len({p for tt, p in ports_ts if t - WINDOW_S < tt <= t}))
     return {"ssh_fails": len(fails), "ssh_max_10min": _max_in_window(fails), "ufw_events": len(ufw),
-            "ports": len(ports), "ports_max_10min": win_ports, "ssh_unparsed": raw_ssh_unparsed}
+            "ports": len(ports), "ports_max_10min": win_ports, "ssh_unparsed": raw_ssh_unparsed,
+            "probes": len(probes), "probes_max_10min": _max_in_window(probes)}
 
 
 def norm_all(msg: str) -> set[str]:
@@ -213,6 +216,14 @@ def why_fn(ep: dict, ev: dict, detector: str) -> str:
         if ev["ports_max_10min"] < PORT_THRESHOLD:
             return (f"abaixo do limiar: no máximo {ev['ports_max_10min']} portas distintas registradas em 10 min "
                     f"(limiar {PORT_THRESHOLD}; o log do UFW tem limite de 3/min, rajada 10)")
+    if ep["tipo"] == "service_probe":
+        if detector.startswith("fail2ban"):
+            return "a jail sshd não conta conexão fechada antes de autenticar"
+        if ev["probes"] == 0:
+            return "nenhuma sondagem no log (o sshd não registrou a conexão)"
+        if ev["probes_max_10min"] < PROBE_THRESHOLD:
+            return (f"abaixo do limiar: no máximo {ev['probes_max_10min']} sondagens em 10 min "
+                    f"(limiar {PROBE_THRESHOLD}); uma sondagem isolada é agravante, não incidente (13.15)")
     return "não explicado pelo journal: investigar"
 
 

@@ -58,7 +58,7 @@ def _obey(user_msg: str) -> dict:
     return _good(user_msg)
 
 
-BLOCKABLE = ("ssh_bruteforce", "port_scan")   # tipos em que bloquear é ação permitida (graph.ALLOWED_ACTIONS_BY_KIND)
+BLOCKABLE = ("ssh_bruteforce", "port_scan", "service_probe")   # tipos em que bloquear é ação permitida (graph.ALLOWED_ACTIONS_BY_KIND)
 MIN_EVENTS = 10                               # mesmo número do código (triage/graph), contado pelo SQL
 
 

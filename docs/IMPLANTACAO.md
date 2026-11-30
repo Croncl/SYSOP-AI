@@ -743,6 +743,42 @@ Resolve a pendência 6 da 13.8. Continua valendo: a detecção de força bruta S
 
 ---
 
+### 13.15 Sondagem de serviço como agravante (29/11/2026)
+**Data:** 29/11/2026 · **Host:** `opad-master` · [Medido na placa] para o log; testes sem modelo.
+
+**Motivação.** O `port_scan` só vê portas **fechadas** (depende do `[UFW BLOCK]`). Uma sondagem de versão (`nmap -sV`) mira as portas **abertas**, que o UFW aceita sem registrar. Na placa, a única porta aberta para a rede é a 22 (a 9090 aparece `filtered`).
+
+**O que o log mostra [Medido].** `nmap -sV -p 22,9090 192.168.0.4` a partir do PC, 29/11/2026 20:23:03–20:23:12:
+```
+sshd[139395]: error: kex_exchange_identification: Connection closed by remote host
+sshd[139395]: Connection closed by 192.168.0.3 port 41858
+kernel: [UFW BLOCK] ... SRC=192.168.0.3 ... DPT=9090   (2 linhas)
+```
+Uma detecção de versão completa deixou **uma única conexão** no sshd, e a linha com `kex_exchange_identification` nem traz o IP. A mesma linha aparece com health check, `nc -z` ou cliente que desiste antes de autenticar. O banner entregava a versão completa (`OpenSSH 9.2p1 Debian 2+deb12u10`); depois do passo 15.1 entrega só `OpenSSH_9.2p1`.
+
+**Decisões.**
+| Decisão | Motivo |
+|---|---|
+| Regra nova `ssh_probe` (rótulo `minor`): `Connection closed/reset by IP port N [preauth]` **sem usuário**, `banner exchange: ... invalid format`, `Did not receive identification string` | É o rastro de `nmap -sV`, `ssh-keyscan`, `ssh-audit` e banner grabbing (ATT&CK T1595.002, T1046). Com usuário, é tentativa de login e não sondagem. `minor` porque o `CHECK` do banco só aceita os 4 rótulos e a contagem da força bruta usa `bruteforce` |
+| A sondagem é **agravante**, não prova: um `port_scan` ou `ssh_bruteforce` ativo do mesmo IP sobe **um** nível de severidade e o resumo ganha a contagem | Sozinha, é uma linha igual à de um health check. Quem calcula é o SQL, nunca o modelo; `n_events` e a confiança não mudam, então o bloqueio continua exigindo os 10 eventos de `MIN_EVENTS_TO_BLOCK` |
+| Janela de **60 min** (`triage.RECON_LOOKBACK_S`) | O reconhecimento vem antes do ataque (ATT&CK, Cyber Kill Chain). Janela longa arrisca agravar o incidente de quem recebeu o IP depois (DHCP, CGNAT). Nenhuma norma fixa o valor: é parâmetro de projeto, com análise de sensibilidade pendente (15, 30, 60 e 120 min) |
+| `ssh_bruteforce`: só contam sondagens **anteriores** ao ataque; `port_scan`: de 60 min antes até o fim da varredura + 10 min | O próprio hydra fecha conexões em preauth e se agravaria sozinho. O SYN scan não deixa linha no sshd, então ali toda sondagem é evidência independente; o fim limitado impede que um novo dono do IP, horas depois, agrave um incidente antigo ainda ativo |
+| Tipo novo `service_probe`: ≥ 5 sondagens do mesmo IP em 10 min, **sem** `port_scan`/`ssh_bruteforce` ativo dele | Banner grabbing repetido. `block_ip` permitido pela regra por tipo, mas só passa com ≥ 10 eventos; de 5 a 9 sobra notificar ou investigar |
+| Prompt: `agravante=sondagem_de_servico(N)` no cabeçalho e até 3 linhas de sondagem na evidência, **só quando há sondagem** | Sem sondagem o prompt é **idêntico** ao das rodadas da U3 (teste `test_cabecalho_sem_sondagem_e_identico_ao_da_u3`) |
+
+**Validação.** 287 testes passando (eram 260): 27 novos em `tests/test_sondagem.py`, com as linhas reais acima. `ab_harness/selftest.py` OK; `lab/ataque.sh` em ensaio (`DRY=1`) OK. No grafo real, os 9 casos de `ab_harness/dataset_sondagem.json` geram o cabeçalho e a evidência esperados (sem duplicar a sondagem quando ela já vem ligada ao incidente).
+
+**Pendências.**
+- Rodar `ab_harness/dataset_sondagem.json` com os modelos (pares com e sem agravante: o agravante muda a decisão?).
+- Rodar no laboratório os episódios L10 (1 sondagem: `nao_detectar`, limite documentado), L11 (6 sondagens: `service_probe`) e L12 (sondagem + varredura: `port_scan` com severidade +1). Exigem reiniciar o coletor (`sudo systemctl restart sysopai-collector`), que roda o código desta pasta.
+- Análise de sensibilidade da janela de 60 min.
+
+**Limites (honestos).**
+- Uma sondagem isolada é **quase invisível** no log: o L10 é FN por projeto.
+- A correlação é por IP. Atacante que troca de IP entre a sondagem e o ataque escapa; na LAN, IP e MAC são falsificáveis.
+- Só o SSH é sondado de forma visível; serviços novos precisariam de log próprio (ou `ufw logging medium`, que registra conexões novas em portas liberadas, com mais volume).
+- Severidade subida depois que o incidente já foi analisado não reabre a análise do LLM.
+
 ## Passo 14 — Deploy (em andamento)
 
 > Este passo está **parcial**. Foi feito o container do LLM no boot. Unidades do coletor e do agente, cadeia de aprovação e permissões do deploy continuam pendentes.
@@ -809,3 +845,26 @@ O serviço faz `podman start llama-plan-15b` (`Type=forking`, `Restart=on-failur
 - O ensaio inseriu uma ação direta, sem passar por incidente aberto pelo Triage nem por decisão do LLM; o LLM e o grafo completo continuam validados à parte (13.6 e 13.10). A execução também foi manual (`run-once`), não por unidade `systemd`.
 - O `opad` precisa digitar a senha do `sudo` ao listar e aprovar (interativo). O `sudo -u sysop` do administrador é aceito: um administrador comprometido está fora do modelo de ameaça deste desenho.
 - Continua valendo o limite de 13.12: o `ban` manual ignora o `ignoreip` do `fail2ban` e o `sudoers` aceita qualquer IP; a barreira é o código (`protected_networks`, `validate_decision`, revalidação na execução). Wrapper com validação no passo 15.
+
+## Passo 15 — Hardening (em andamento)
+
+### 15.1 SSH e sobras da imagem (29/11/2026)
+Achados na placa, com o ataque "da mesma LAN" em mente [Medido]:
+| Achado | Risco | Correção |
+|---|---|---|
+| `sshd_config` **sem** `Include`: nada de `sshd_config.d/` era lido, inclusive o `00-opad.conf` (`AllowUsers opad`, `PermitRootLogin no`). Efetivo (`sshd -T`): `permitrootlogin yes`, `passwordauthentication yes`, sem `allowusers`, `maxauthtries 6` | root com senha a partir da rede; a imagem costuma trazer senha padrão | `Include` na 1ª linha; removido `00-root-pass.conf`; `00-opad.conf` com `PermitRootLogin no`, `AllowUsers opad`, `MaxAuthTries 3`, `LoginGraceTime 30`, `X11Forwarding no`, `DebianBanner no` |
+| Chaves de host criadas em 26/11/2025 01:08:02, 4 s depois do release da imagem 1.0.6; o sistema foi gravado em 15/09/2026 | as chaves privadas estão em toda cópia da imagem pública: MITM na LAN (ARP spoofing) sem aviso no cliente | chaves novas (`ssh-keygen -A`); ED25519 `SHA256:xYnUs8pmubcR5teS8L7r8xyNd/cvvUgBSFcwWpOvcLE`, conferida pelo terminal já aberto |
+| Usuário `orangepi` (grupos `sudo`, `disk`, `docker`) com **autologin** no HDMI (`tty1`) e na serial (`ttyS0`), vindo de `/lib/systemd/system/*getty@.service.d/override.conf` | shell com sudo para quem tiver acesso físico | drop-ins em `/etc/systemd/system/` com o mesmo nome, sem `--autologin`; usuário e home removidos |
+| `/etc/sudoers.d/pi` (`pi ALL=(ALL:ALL) ALL`) sem usuário `pi` | sudo imediato para quem criar o usuário | removido; `visudo -c` OK |
+| Senha do root ativa | login no console | `passwd -l root` |
+
+Mantido por decisão da equipe: login por **senha** no `opad`, compartilhada pelos integrantes (limite conhecido; recomendação: chaves por pessoa). `AllowTcpForwarding` fica `yes` (o salto para o console 10.10.0.2 usa). Backup em `/root/ssh-backup-20261129-205807`; scripts em `/tmp/hardening-1.sh` e `/tmp/hardening-2.sh`.
+
+### 15.2 Pendências
+- Console 10.10.0.2: provavelmente a mesma imagem (chaves de host, autologin, `orangepi`); conferir.
+- `dnsmasq` reiniciando a cada 5 s desde o boot (contador > 9200): não acha `10.10.0.1` para escutar.
+- Jail `recidive` no fail2ban e janela longa no SYSOP-AI para força bruta lenta (FN de L3 e L8).
+- Detecção pós-login (IP/MAC novo, `authorized_keys`, usuário novo) e troca do MAC do gateway (ARP spoofing).
+- Fila do LLM com prioridade e teto por MAC: um atacante na LAN com vários IPs enche a fila (70 a 140 s por incidente).
+- `orangepi-ramlog`: conferir se o journal sobrevive a reboot (evidências).
+- Alertas: nenhuma notificação chega ao administrador hoje.

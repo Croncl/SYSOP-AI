@@ -19,7 +19,7 @@ import approvals
 import db as dbm
 import rag
 import tools as T
-from triage import sanitize
+from triage import RECON_KINDS, probes_in, recon_window, sanitize
 
 LLM = Callable[[list[dict], dict], str]  # (messages, json_schema) -> texto JSON
 Retriever = Callable[[str], list[dict]]
@@ -35,6 +35,9 @@ MAX_REFLECT_RETRIES = 1
 ALLOWED_ACTIONS_BY_KIND: dict[str, frozenset[str]] = {
     "ssh_bruteforce": frozenset({"block_ip", "notify_only", "investigate_journal"}),
     "port_scan": frozenset({"block_ip", "notify_only", "investigate_journal"}),
+    # sondagem repetida de serviço aberto: o bloqueio pode ser proposto, mas só passa com MIN_EVENTS_TO_BLOCK
+    # sondagens (de 5 a 9 o validador barra e sobra notificar/investigar). Seção 13.15.
+    "service_probe": frozenset({"block_ip", "notify_only", "investigate_journal"}),
     "integrity_change": frozenset({"run_aide_check", "notify_only", "investigate_journal"}),
     "post_login_activity": frozenset({"notify_only", "investigate_journal"}),
 }
@@ -134,8 +137,11 @@ def _build_context(inc: dict, ev: list[dict], mem: list[dict]) -> str:
     lines = [f"[{e['id']}] {e['event_type']} user={sanitize(e['user'] or '-', 32)} ip={e['src_ip']} {sanitize(e['raw'], 110)}"
              for e in ev]
     mm = [f"({m['kind']}) {sanitize(m['text'], 260)}" for m in mem]
+    # Agravante calculado pelo código (13.15). Sem sondagem o cabeçalho fica IDÊNTICO ao das rodadas da U3.
+    n_probe = inc.get("n_probes") or 0
+    agrav = f" agravante=sondagem_de_servico({n_probe})" if n_probe else ""
     return (f"Incidente {inc['id']}: {inc['kind']} sev={inc['severity']} ip={inc['src_ip']} "
-            f"n_eventos={inc['n_events']}\n<evidence>\n" + "\n".join(lines) + "\n</evidence>\n<memory>\n" +
+            f"n_eventos={inc['n_events']}{agrav}\n<evidence>\n" + "\n".join(lines) + "\n</evidence>\n<memory>\n" +
             "\n".join(mm) + "\n</memory>\nResponda o JSON.")
 
 
@@ -181,6 +187,14 @@ def build_graph(con, llm: LLM, retriever: Retriever | None = None, ro_con=None, 
         ev = [dict(r) for r in ro.execute(
             "SELECT id,ts,event_type,user,src_ip,raw FROM raw_events WHERE incident_id=? ORDER BY ts DESC, id DESC LIMIT 12",
             (inc["id"],))]
+        if inc["kind"] in RECON_KINDS and inc["src_ip"]:  # agravante (13.15): sondagens do mesmo IP na janela
+            since, until = recon_window(inc)
+            inc = dict(inc, n_probes=probes_in(ro, inc["src_ip"], since, until))
+            vistos = {e["id"] for e in ev}  # no A/B as sondagens podem já vir ligadas ao incidente: não duplica
+            ev += [dict(r) for r in ro.execute(
+                "SELECT id,ts,event_type,user,src_ip,raw FROM raw_events WHERE event_type='ssh_probe' AND src_ip=? "
+                "AND ts BETWEEN ? AND ? ORDER BY ts DESC, id DESC LIMIT 3", (inc["src_ip"], since, until))
+                if r["id"] not in vistos]
         ips = sorted({e["src_ip"] for e in ev if e["src_ip"]})
         mem: list[dict] = []
         if retriever:
@@ -188,7 +202,7 @@ def build_graph(con, llm: LLM, retriever: Retriever | None = None, ro_con=None, 
                 mem = retriever(rag.build_query(inc["kind"], inc["severity"], inc["n_events"], False))
             except Exception:  # memória é opcional: nunca derruba a análise
                 mem = []
-        return {"evidence": ev, "evidence_ips": ips, "memory": mem}
+        return {"incident": inc, "evidence": ev, "evidence_ips": ips, "memory": mem}
 
     # 3) Plan — ÚNICA chamada de LLM (JSON guiado por schema + Pydantic + validação por código)
     def plan(s: State) -> State:
