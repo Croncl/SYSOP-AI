@@ -94,6 +94,15 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .note{border-left:6px solid var(--blue);background:var(--tb);border-radius:.6rem;padding:.7rem 1rem;font-size:.95rem}
 .note.r{border-color:var(--ro);background:var(--tr)}.note.gn{border-color:var(--gr);background:var(--tg)}.note.a{border-color:var(--am);background:var(--ta)}
 .tag{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:2rem;padding:.15rem .6rem;background:var(--tp);color:var(--pu)}
+.refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(24rem,100%),1fr));gap:.6rem}
+.ref{background:var(--card);border:1px solid var(--bd);border-left:6px solid var(--blue);border-radius:.8rem;padding:.65rem .9rem;box-shadow:var(--sh);display:grid;gap:.15rem}
+.ref b{font-size:1rem}.ref span{color:var(--mut);font-size:.9rem}
+.tw table.cmp{min-width:44rem;font-size:.86rem}.cmp th{text-align:center;text-transform:none;letter-spacing:0;font-size:.8rem;line-height:1.15}
+.cmp td{text-align:center;vertical-align:middle;font-size:1.05rem;padding:.4rem .5rem}.cmp td:first-child{text-align:left;font-size:.88rem}
+.cmp .y{color:var(--gr);font-weight:800}.cmp .p{color:var(--am);font-weight:800}.cmp .x{color:#9aa8c0}
+.cmp .me{background:var(--tb);color:var(--blue)}.cmp th.me{white-space:nowrap}.cmp td{padding:.3rem .5rem}.cmp th.me{background:var(--blue);color:var(--on);font-size:.9rem}
+.cmp tr.use td{font-size:.76rem;color:var(--ink);background:var(--tg);line-height:1.25}.cmp tr.use td:first-child{font-size:.82rem}.cmp tr.use td.me{background:var(--tb)}
+.sc .btn[aria-selected="true"]{background:var(--blue);color:var(--on);border-color:var(--blue)}
 /* nav */
 .pgb{position:absolute;left:0;right:0;top:-4px;height:4px;background:var(--bd)}.pgb b{display:block;height:100%;width:0;background:var(--blue);transition:width .3s}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:.6rem;padding:.6rem 4vw calc(.6rem + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--bd);z-index:5}
@@ -210,20 +219,41 @@ nav .b{width:44px;height:44px;border-radius:50%;border:1px solid var(--bd);backg
 <div class="c rv" style="--i:6"><div class="ic tc">⏱️</div><h3>Custo na placa</h3><p>Um modelo na CPU de uma placa pequena leva dezenas de segundos para responder.</p></div></div>
 </div></section>
 
-<!-- 4. Literatura e lacuna -->
+<!-- 4. Literatura e comparação -->
 <section class="s" id="s4"><div class="in">
-<p class="eb rv">Trabalhos relacionados</p><h2 class="rv" style="--i:1">Três frentes que <span class="mk">não se encontram</span></h2>
-<div class="sc rv" style="--i:2" id="ftab" role="group" aria-label="Filtrar por eixo">
-<button class="btn alt" data-f="all" aria-pressed="true">Todos</button><button class="btn alt" data-f="d" aria-pressed="false">Detecção e custo</button><button class="btn alt" data-f="r" aria-pressed="false">Resposta automatizada</button><button class="btn alt" data-f="m" aria-pressed="false">Modelos de linguagem</button></div>
-<div class="tw lit rv" style="--i:3" tabindex="0" role="region" aria-label="Tabela de estudos"><table><thead><tr><th>Estudo</th><th>O que faz</th><th>Resultado</th><th>O que deixa em aberto</th></tr></thead><tbody>
-<tr data-x="d"><td>Satılmış et al. (2024)</td><td>Revisão de 21 estudos de HIDS (2020–2023)</td><td>Só 2 em ambiente real; só 2 medem CPU e memória</td><td>Só 1 inclui prevenção</td></tr>
-<tr data-x="d"><td>Gungor et al. (2025)</td><td>Detector leve para borda (LIGHT-HIDS)</td><td>Inferência até 37 vezes mais rápida numa Jetson</td><td>Só detecta; não mede o custo de decidir</td></tr>
-<tr data-x="r"><td>Gupta et al. (2023)</td><td>Levantamento de detecção, resposta e prevenção</td><td>Alarmes falsos disparam respostas desnecessárias</td><td>Falta verificar a resposta escolhida</td></tr>
-<tr data-x="r"><td>Kanaparthi et al. (2024)</td><td>Isolation Forest em logs e firewall iptables</td><td>Bloqueou toda a porta atacada</td><td>Usuários legítimos ficaram sem acesso</td></tr>
-<tr data-x="m"><td>Balasubramanian et al. (2024)</td><td>LLMs geram alertas a partir de 16.231 alertas do Suricata</td><td>Integração de LLM a IDS pouco explorada</td><td>O LLM só gera texto; não decide</td></tr>
-<tr data-x="m"><td>Hines et al. (2024)</td><td>Marca a origem de cada trecho da entrada</td><td>Ataque de &gt;50% para &lt;2%</td><td>Só modelos GPT grandes; não confere a saída</td></tr>
+<p class="eb rv">Trabalhos relacionados</p><h2 class="rv" style="--i:1">O que os outros fazem e <span class="mk">o que o SYSOP-AI acrescenta</span></h2>
+<div class="sc rv" style="--i:2" role="tablist" aria-label="Ver referências ou comparação">
+<button class="btn alt" role="tab" id="tb-ref" aria-controls="pn-ref" aria-selected="true" aria-pressed="true">📚 Referências</button>
+<button class="btn alt" role="tab" id="tb-cmp" aria-controls="pn-cmp" aria-selected="false" aria-pressed="false" tabindex="-1">⚖️ Comparação</button></div>
+
+<div id="pn-ref" role="tabpanel" aria-labelledby="tb-ref" class="rv" style="--i:3">
+<div class="refs">
+<div class="ref"><b>Satılmış et al., 2024</b><span>Revisão de 21 estudos de HIDS: só 2 medem CPU e memória, só 1 previne.</span></div>
+<div class="ref"><b>Gungor et al., 2025</b><span>Detector leve para a borda; trata a latência como risco de segurança.</span></div>
+<div class="ref"><b>Gupta et al., 2023</b><span>Levantamento de IDS e IPS: falta verificar se a resposta escolhida é adequada.</span></div>
+<div class="ref"><b>Kanaparthi et al., 2024</b><span>Logs, Isolation Forest e iptables: o bloqueio automático tirou o acesso de usuários legítimos.</span></div>
+<div class="ref"><b>Balasubramanian et al., 2024</b><span>LLMs geram a mensagem de alerta de um IDS de rede (Suricata).</span></div>
+<div class="ref"><b>Hines et al., 2024</b><span>Marcar a origem da entrada reduz a injeção de prompt de &gt;50% para &lt;2%, em modelos GPT grandes.</span></div>
+</div>
+<p class="src" style="margin-top:.5rem">Também citados: Greshake et al., 2023 e OWASP, 2025 (injeção de prompt) · Xiong et al., 2024 (confiança do LLM) · Bridges et al., 2019 e Sworna et al., 2023 (HIDS).</p>
+<div class="note" style="margin-top:.7rem"><b>Lacuna:</b> nenhum deles confere por código a resposta de um LLM local pequeno, com logs hostis e custo medido no hardware. <i>Não afirmamos ineditismo; o fail2ban já bloqueia por limiar e é nosso executor e referência.</i></div>
+</div>
+
+<div id="pn-cmp" role="tabpanel" aria-labelledby="tb-cmp" hidden>
+<div class="tw"><table class="cmp"><thead><tr><th></th><th>Satılmış<br>2024</th><th>Gungor<br>2025</th><th>Gupta<br>2023</th><th>Kanaparthi<br>2024</th><th>Balasubr.<br>2024</th><th>Hines<br>2024</th><th class="me">SYSOP-AI</th></tr></thead><tbody>
+<tr><td>Dados do próprio host</td><td class="y">✓</td><td class="y">✓</td><td class="p">◐</td><td class="y">✓</td><td class="x">—</td><td class="x">—</td><td class="me y">✓</td></tr>
+<tr><td>Responde ao ataque</td><td class="p">◐</td><td class="x">—</td><td class="y">✓</td><td class="y">✓</td><td class="x">—</td><td class="x">—</td><td class="me y">✓</td></tr>
+<tr><td>Usa LLM</td><td class="x">—</td><td class="x">—</td><td class="x">—</td><td class="x">—</td><td class="y">✓</td><td class="y">✓</td><td class="me y">✓</td></tr>
+<tr><td>Trata entrada hostil (injeção)</td><td class="x">—</td><td class="x">—</td><td class="x">—</td><td class="x">—</td><td class="x">—</td><td class="y">✓</td><td class="me y">✓</td></tr>
+<tr><td>Confere a ação antes de executar</td><td class="x">—</td><td class="x">—</td><td class="p">◐</td><td class="x">—</td><td class="x">—</td><td class="x">—</td><td class="me y">✓</td></tr>
+<tr><td>Aprovação humana</td><td class="x">—</td><td class="x">—</td><td class="x">—</td><td class="x">—</td><td class="x">—</td><td class="x">—</td><td class="me y">✓</td></tr>
+<tr><td>Custo medido em hardware limitado</td><td class="p">◐</td><td class="y">✓</td><td class="x">—</td><td class="x">—</td><td class="x">—</td><td class="x">—</td><td class="me y">✓</td></tr>
+<tr class="use"><td>O que aproveitamos</td><td>medir custo, testar no host real</td><td>latência é risco: LLM fora da detecção</td><td>verificar a resposta (V2 × V1 × V0)</td><td>nunca bloquear sem conferir</td><td>LLM só como apoio</td><td>log marcado como dado não confiável</td><td class="me">junta as partes e mede na placa</td></tr>
 </tbody></table></div>
-<div class="note a rv" style="--i:4"><b>Lacuna:</b> pouco se avalia a conferência por código da resposta de um LLM local pequeno, com logs hostis e custo medido no hardware limitado. <i>Não afirmamos ineditismo; o fail2ban já bloqueia por limiar e é usado como executor e referência.</i></div>
+<p class="src" style="margin-top:.4rem">✓ trata · ◐ em parte (Satılmış: só 2 de 21 medem custo e 1 previne; Gupta: aponta a falta de verificação, sem propor) · — não trata</p>
+<div class="note a" style="margin-top:.5rem"><b>O que o SYSOP-AI não tem:</b> detector novo (usa regras fixas, enquanto Gungor usa aprendizado de máquina), avaliação com dados reais e teste com modelos grandes. E a defesa de entrada de Hines, sozinha, não bastou no nosso modelo de 3B.</div>
+</div>
+
 </div></section>
 
 <!-- 5. Arquitetura -->
@@ -403,16 +433,17 @@ b.onclick=function(){clr();pick(i)};pipe.appendChild(b)});
 function pick(i){[].forEach.call(pipe.children,function(b,k){b.classList.toggle("sel",k===i);b.setAttribute("aria-pressed",k===i)});
 $("pg").style.width=((i+1)/P.length*100)+"%";$("pcap").textContent=(i+1)+". "+P[i][1]+": "+P[i][2]}
 $("play").onclick=function(){if(pt){clr();return}var i=0;pick(0);this.textContent="⏸ Parar";pt=setInterval(function(){i++;if(i>=P.length){clr();return}pick(i)},2200)};
-/* tabela da literatura */
-[].forEach.call(document.querySelectorAll("#ftab button"),function(b){b.onclick=function(){var k=b.dataset.f;[].forEach.call(document.querySelectorAll("#ftab button"),function(x){x.setAttribute("aria-pressed",x===b)});
-[].forEach.call(document.querySelectorAll(".tw.lit tbody tr"),function(r){r.classList.toggle("off",k!=="all"&&r.dataset.x!==k)})}});
+/* abas do slide 4 */
+var TB=[$("tb-ref"),$("tb-cmp")],PN=[$("pn-ref"),$("pn-cmp")];
+function tab(i,f){TB.forEach(function(b,k){var on=k===i;b.setAttribute("aria-selected",on);b.setAttribute("aria-pressed",on);b.tabIndex=on?0:-1;PN[k].hidden=!on});if(f)TB[i].focus()}
+TB.forEach(function(b,k){b.onclick=function(){tab(k)};b.onkeydown=function(e){if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();e.stopPropagation();tab(1-k,true)}}});
 /* marcadores da placa */
 [].forEach.call(document.querySelectorAll("#s6 .mk2"),function(m){m.onclick=function(){[].forEach.call(document.querySelectorAll("#s6 .mk2"),function(x){x.classList.toggle("sel",x===m)});
 $("hcap").textContent=m.dataset.h==="sd"?"Cartão microSD: inicialização (boot).":"SSD M.2 NVMe 2280: sistema operacional e aplicativos."}});
 /* entrada de slide */
 function enter(i){var s=S[i];
 var still=R.dataset.motion==="off"||matchMedia("(prefers-reduced-motion:reduce)").matches;[].forEach.call(s.querySelectorAll(".fill"),function(f){var w=(f.dataset.w/f.dataset.max*100)+"%";if(still){f.style.width=w;return}f.style.width="0";setTimeout(function(){f.style.width=w},250)});
-if(s.id==="s5")pick(0)}
+if(s.id==="s5")pick(0);if(s.id==="s4")tab(0)}
 function go(i,noHash,foc){i=Math.max(0,Math.min(S.length-1,i));clr();
 S.forEach(function(s,k){s.classList.toggle("on",k===i);s.setAttribute("aria-hidden",k!==i);s.inert=k!==i;
 if(k!==i)s.querySelectorAll(".rv").forEach(function(e){e.style.animation="none";void e.offsetWidth;e.style.animation=""})});
