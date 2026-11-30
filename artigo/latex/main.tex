@@ -104,10 +104,10 @@ O SYSOP-AI roda no nó de entrada de um cluster de placas Orange Pi 4 Pro, sem s
 \draw[arr] (apr) -- (exe);
 \draw[arr] (exe) -- (aud);
 \draw[arr] (val.south) -- ++(0,-0.3) node[below, font=\scriptsize, align=center] {rejeitada: nova sugestão (uma vez);\\persistindo: apenas notificar};
-\node[unt, minimum width=0.7cm, minimum height=0.3cm] at (4.6,-2.55) {};
-\node[anchor=west] at (5.05,-2.55) {entrada não confiável};
-\node[hum, minimum width=0.7cm, minimum height=0.3cm] at (8.4,-2.55) {};
-\node[anchor=west] at (8.85,-2.55) {decisão humana};
+\node[unt, minimum width=0.7cm, minimum height=0.3cm] (leg1) at (4.6,-2.55) {};
+\node[anchor=west] (txt1) at ([xshift=1mm]leg1.east) {entrada não confiável};
+\node[hum, minimum width=0.7cm, minimum height=0.3cm, anchor=west] (leg2) at ([xshift=8mm]txt1.east) {};
+\node[anchor=west] at ([xshift=1mm]leg2.east) {decisão humana};
 \end{tikzpicture}}
 \caption{Fluxo do SYSOP-AI, lido da esquerda para a direita em cada linha. Caixas de borda simples são código determinístico, e as etapas 6 e 7 só ocorrem em bloqueios.}
 \label{fig:arquitetura}
