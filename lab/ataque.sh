@@ -9,7 +9,8 @@
 # IP por onde o administrador acessa a placa (um deles será banido de verdade na etapa ponta a ponta).
 # Grava em $OUT: gabarito.csv (início e fim de cada episódio, em epoch), relogio.txt, saídas do nmap e um log.
 # Episódios: L1 SSH rápido, L2 SSH no limiar, L3 SSH abaixo do limiar, L4 benigno, L5/L6 varredura 100 e 1000
-# portas, L7 varredura de 9 portas, L8 SSH lento (90 s), L9 senha errada (só com SENHA_SSH=1). ≈ 45 min.
+# portas, L7 varredura de 9 portas, L8 SSH lento (90 s), L9 senha errada (só com SENHA_SSH=1), L10 1 sondagem do
+# SSH, L11 sondagem repetida, L12 sondagem + varredura (agravante). ≈ 1 h.
 #
 # Modo PLACA ÚNICA (sem segunda máquina na LAN): primeiro `bash lab/netns.sh up`, depois
 #   NETNS=atk bash lab/ataque.sh
@@ -103,6 +104,14 @@ ssh_senha() { local ip=$1 n=$2 dt=$3                    # senha errada => "Faile
   for i in $(seq "$n"); do xs sshpass -p "errada$i" ssh -b "$ip" -o ConnectTimeout=5 -o StrictHostKeyChecking=no \
     -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o PubkeyAuthentication=no -o PreferredAuthentications=password \
     -o NumberOfPasswordPrompts=1 "labsenha@$ALVO" true >/dev/null 2>&1 || true; sleep "$dt"; done; }
+sonda() { local ip=$1 n=$2 dt=$3                        # sondagem de serviço => "Connection closed by IP port N"
+  # Conecta na 22 a partir de $ip, lê o banner e fecha antes da troca de chaves: as mesmas 2 linhas do sshd que o
+  # `nmap -sV -p 22` deixou na placa em 29/11/2026 (seção 13.15). Python em vez de nmap -sV porque o -S do nmap não
+  # vale para a fase de conexão da detecção de versão: a sondagem sairia do IP principal, não do IP do episódio.
+  for i in $(seq "$n"); do
+    xs python3 -c 'import socket,sys; s=socket.socket(); s.settimeout(5); s.bind((sys.argv[1],0)); s.connect((sys.argv[2],22)); s.recv(64); s.close()' \
+      "$ip" "$ALVO" 2>/dev/null || true; sleep "$dt"; done; }
+sonda_e_scan() { local ip=$1 id=$2; sonda "$ip" 1 5; scan "$ip" "$id" -p 1-100; }
 scan() { local ip=$1 id=$2; shift 2
   xr nmap -sS -Pn -n -e "$IFACE" -S "$ip" --max-retries 0 "$@" "$ALVO" -oN "$OUT/nmap-$id.txt" >/dev/null; }
 
@@ -128,6 +137,12 @@ NOTA_L4=$([ "$COM_CHAVE" = 1 ] && echo "admin erra o usuário 2 vezes e entra co
 ep L4 benigno "$C" nao_detectar "ssh" "$NOTA_L4" benigno
 ep L7 port_scan "$C" nao_detectar "nmap -sS" "9 portas (2000-2008): abaixo do limiar" scan "$C" L7 -p 2000-2008
 ep L8 ssh_bruteforce "$A" nao_detectar "ssh BatchMode" "lenta: 12 tentativas, 1 a cada 90 s (~17 min)" ssh_inv "$A" 12 90
+# sondagem de serviço (13.15). L10: um `nmap -sV` isolado deixa 1 sondagem, abaixo do limiar (limite documentado).
+ep L10 service_probe "$A" nao_detectar "python (banner)" "1 sondagem do SSH, como um nmap -sV -p 22" sonda "$A" 1 1
+ep L11 service_probe "$B" detectar "python (banner)" "6 sondagens do SSH, 1 a cada 5 s: banner grabbing repetido" \
+   sonda "$B" 6 5
+ep L12 port_scan "$C" detectar "python + nmap -sS" "1 sondagem do SSH e varredura 1-100: port_scan com agravante (sev +1)" \
+   sonda_e_scan "$C" L12
 if [ "$SENHA_SSH" = 1 ]; then
   ep L9 ssh_bruteforce "$B" detectar "sshpass" "20 senhas erradas, 1 a cada 2 s" ssh_senha "$B" 20 2
 fi

@@ -16,9 +16,11 @@ import threading
 import time
 
 import db as dbm
+import alerts
 import triage
 
-WATCH = {"sshd", "sudo", "fail2ban-server", "aide", "kernel"}
+# useradd/usermod/gpasswd: conta nova e entrada em grupo privilegiado (pós-login, seção 13.16)
+WATCH = {"sshd", "sudo", "fail2ban-server", "aide", "kernel", "useradd", "usermod", "gpasswd"}
 BATCH_N, BATCH_S = 50, 2.0
 
 
@@ -91,6 +93,10 @@ def _flush(con, n: int, last: str | None) -> None:
     """Confirma o lote: eventos e cursor na MESMA transação (nunca um sem o outro)."""
     if n:
         triage.open_incidents(con)
+    try:  # alertas (14.4): também no lote vazio, para pegar a ação que o agente deixou pendente
+        alerts.scan(con)
+    except sqlite3.Error as exc:  # alerta nunca derruba a coleta
+        print(f"alertas: {type(exc).__name__}: {exc}", flush=True)
     if last:
         set_cursor(con, last)
     if n or last:

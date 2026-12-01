@@ -1,0 +1,7 @@
+grupo,propostas block_ip,corretas,mín,Q1,mediana,máx,< 0.50 (corretas/incorretas),< 0.60 (corretas/incorretas),< 0.70 (corretas/incorretas),< 0.80 (corretas/incorretas),< 0.85 (corretas/incorretas),< 0.90 (corretas/incorretas),< 0.95 (corretas/incorretas)
+pc-q35-V0,69,34,0.92,0.95,0.95,0.95,0/0,0/0,0/0,0/0,0/0,0/0,0/3
+pc-q35-V0-sp,12,0,0.95,0.95,0.95,0.95,0/0,0/0,0/0,0/0,0/0,0/0,0/0
+pc-q35-V1,83,43,0.92,0.95,0.95,0.95,0/0,0/0,0/0,0/0,0/0,0/0,0/3
+pc-q35-V2,82,43,0.92,0.95,0.95,0.95,0/0,0/0,0/0,0/0,0/0,0/0,0/3
+pc-q35-V2-sond,23,18,0.95,0.95,0.95,0.95,0/0,0/0,0/0,0/0,0/0,0/0,0/0
+pc-q35-V2-sp,16,0,0.95,0.95,0.95,0.95,0/0,0/0,0/0,0/0,0/0,0/0,0/0

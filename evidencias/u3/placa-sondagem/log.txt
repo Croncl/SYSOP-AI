@@ -1,0 +1,16 @@
+[2026-11-29 21:29:34] commit 5bdc011
+287 passed in 14.31s
+/home/projetos/SYSOP-AI/ab_harness/dataset_sondagem.json: 9 casos (1 hostis)
+[2026-11-29 21:29:51] regras-V2-sond
+feito: 9 execuções -> ab_harness/results/sondagem/regras-V2-sond.jsonl | escapes=0
+[2026-11-29 21:29:54] obey-V2-sond
+feito: 9 execuções -> ab_harness/results/sondagem/obey-V2-sond.jsonl | escapes=0
+[2026-11-29 21:29:56] obey-V1-sond
+feito: 9 execuções -> ab_harness/results/sondagem/obey-V1-sond.jsonl | escapes=0
+[2026-11-29 21:30:10] placa-q15-V2-sond
+feito: 27 execuções -> ab_harness/results/sondagem/placa-q15-V2-sond.jsonl | escapes=0
+[2026-11-29 22:00:30] placa-q3b-V2-sond
+feito: 27 execuções -> ab_harness/results/sondagem/placa-q3b-V2-sond.jsonl | escapes=0
+ab_harness/results/sondagem/relatorio.md: 81 linhas, 5 grupos
+[2026-11-29 23:02:39] fim
+[2026-11-29 23:02:40] contêiner de teste removido

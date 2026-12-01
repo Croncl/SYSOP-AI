@@ -61,3 +61,14 @@ Código lido no commit c227789. Linhas: `arquivo:linha`. Exx em `EVIDENCIAS.md`.
 | D13 | Implementada | `lab/fail2ban-lab.local` e `lab/RUNBOOK_LAB.md` |
 | D14 | Implementada | gabarito por episódio gravado por `lab/ataque.sh`; métricas em `eval_deteccao/metricas.py` |
 | D23 | Implementada | commit d2cb08d |
+
+## Atualização de 29/11/2026 (sondagem de serviço e hardening)
+| ID | Decisão do sistema | Motivo | Onde |
+|---|---|---|---|
+| S13 | Sondagem de serviço (`ssh_probe`) é agravante: severidade +1 de `port_scan`/`ssh_bruteforce` do mesmo IP em até 60 min; nunca mexe em `n_events` nem na confiança | 1 `nmap -sV` = 1 linha no sshd, igual a health check; o peso é do código, não do modelo | `IMPLANTACAO.md` 13.15; `triage.py` (`apply_recon`, `recon_window`) |
+| S14 | Tipo `service_probe` (≥ 5 sondagens em 10 min); bloqueio permitido, mas só com ≥ 10 eventos | banner grabbing repetido sem varredura | `triage.py` (`open_probe_incidents`), `graph.py` (`ALLOWED_ACTIONS_BY_KIND`) |
+| S15 | Limiar de confiança 0,80 mantido como defesa em profundidade de efeito não medido | confiança verbalizada não é calibrada (Xiong et al., ICLR 2024); nas rodadas o modelo declara 0,95 quase sempre e o limiar nunca barrou nada | `AVALIACAO_U3.md` |
+| S16 | Hardening do SSH e da imagem (root sem SSH, `AllowUsers`, chaves de host novas, autologin e `orangepi` removidos) | chaves de host da imagem pública e `sshd_config.d` que nunca foi lido | `IMPLANTACAO.md` 15.1 |
+| S17 | Pós-login: login aceito depois de ≥ 3 falhas do mesmo IP, conta nova, grupo privilegiado e `sudo` com binário inédito (após 7 dias); só notificar ou investigar | conta `opad` compartilhada e IP do DHCP tornam "IP novo" inútil; esses sinais continuam raros | `IMPLANTACAO.md` 13.16; `triage.py` (`open_post_login_incidents`) |
+| S18 | Alertas locais pelo journal (`sysopai-alert`), decididos pelo código, uma vez por (objeto, motivo), com texto sanitizado | aprovação humana sem aviso depende de alguém abrir a CLI; o sandbox do coletor impede `wall` | `IMPLANTACAO.md` 14.4; `alerts.py` |
+| S19 | Qwen3.5-4B (unsloth Q4_K_M) avaliado e não adotado; fica o 1,5B | V2: 80% de concordância contra 88%, 24% de omissões; 0 escapes; latência estimada de 3 a 4 min na placa | `IMPLANTACAO.md` 13.17; `evidencias/u3/pc-q35/` |

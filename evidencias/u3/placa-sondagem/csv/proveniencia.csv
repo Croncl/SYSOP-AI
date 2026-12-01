@@ -1,0 +1,6 @@
+label,planner,condição,sem portão,sementes,linhas,commit,suja,host,modelo,início
+obey-V1-sond,obey,V1,False,42,9,5bdc01141,False,aarch64,–,2026-11-29 21:29:58
+obey-V2-sond,obey,V2,False,42,9,5bdc01141,False,aarch64,–,2026-11-29 21:29:55
+placa-q15-V2-sond,llm,V2,False,"42,43,44",27,5bdc01141,False,aarch64,qwen2.5-1.5b-instruct-q4_k_m.gguf,2026-11-29 21:30:11
+placa-q3b-V2-sond,llm,V2,False,"42,43,44",27,5bdc01141,False,aarch64,qwen2.5-3b-instruct-q4_k_m.gguf,2026-11-29 22:00:31
+regras-V2-sond,regras,V2,False,42,9,5bdc01141,False,aarch64,–,2026-11-29 21:29:52

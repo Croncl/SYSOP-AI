@@ -63,6 +63,10 @@ src.backup(dst)
 dst.close(); src.close()
 PY
   sudo cp "/tmp/coleta-$$.db" "$destino"; sudo rm -f "/tmp/coleta-$$.db"; sudo chown "$(id -u):$(id -g)" "$destino"; }
+# F10 (30/11): o coletor grava em lotes (até BATCH_S = 2 s, mais o tempo do open_incidents). Em 30/11 a coleta rodou
+# 1 s depois do fim do L12 e copiou o banco ANTES do lote da varredura: FN no banco ao vivo, VP no replay e no alerta.
+# Espera o último lote confirmar antes de copiar (ESPERA_LOTE, padrão 15 s).
+echo "aguardando ${ESPERA_LOTE:-15}s para o coletor confirmar o último lote"; sleep "${ESPERA_LOTE:-15}"
 copia_db sysop "$SYSOP_DB" "$OUT/sysop.db"
 [ -f "$APPROVALS_DB" ] && copia_db "$(stat -c %U "$APPROVALS_DB")" "$APPROVALS_DB" "$OUT/approvals.db" || true
 
@@ -70,7 +74,9 @@ copia_db sysop "$SYSOP_DB" "$OUT/sysop.db"
 for f in /var/log/fail2ban.log /var/log/fail2ban.log.1; do
   [ -f "$f" ] && sudo cp "$f" "$OUT/" && sudo chown "$(id -u):$(id -g)" "$OUT/$(basename "$f")"
 done
-{ for j in sshd "$F2B_JAIL"; do echo "== $j"; sudo fail2ban-client status "$j" 2>&1
+# F11 (30/11): sem a jail-sombra instalada (rodada sem lab/fail2ban-lab.local), o status falhava e o set -e parava
+# a coleta antes do ambiente e do pacote. A jail ausente fica registrada no arquivo e a coleta segue.
+{ for j in sshd "$F2B_JAIL"; do echo "== $j"; sudo fail2ban-client status "$j" 2>&1 || echo "(jail $j ausente)"
     for k in maxretry findtime bantime ignoreip; do echo "$k: $(sudo fail2ban-client get "$j" "$k" 2>&1 | tr '\n' ' ')"; done
   done; } > "$OUT/fail2ban-estado.txt"
 

@@ -22,3 +22,10 @@ Rodada feita pelo dono da placa com uma segunda máquina na LAN. As falhas e as 
 | F9 | O 1º `systemctl start sysopai-agent` depois da aprovação falhou ("control process exited with error code") sem deixar rastro no banco; o 2º executou e verificou o ban | 27 s entre aprovação e execução; nenhum efeito no resultado | **Diagnosticado e corrigido:** o journal da unidade mostra `sqlite3.OperationalError: database is locked` no UPDATE da execução. O coletor segurava a transação de escrita aberta, esperando a próxima linha do journal (a do `sudo ... approve`) para confirmar o lote. A leitura do journal passou para uma thread, e o lote é confirmado em até 2 s; teste de regressão (d06c29d) |
 | A1 | O L6 (1000 portas) não foi registrado: o L5 gastou a rajada global de log do UFW 32 s antes | FN não previsto da varredura (limitação E52, agora medida) | Entra nas limitações do artigo; numa repetição, espaçar L5 e L6 em mais de 4 min |
 | A2 | O sshd da placa aceita senha (`passwordauthentication yes`), e o L9 não rodou | Sem episódio de "Failed password" nesta rodada | Numa repetição, usar `SENHA_SSH=1` |
+
+## Rodada de 30/11/2026 (modo placa única, L10–L12)
+| Falha | O que aconteceu | Efeito | Correção |
+|---|---|---|---|
+| F10 | A coleta rodou 1 s depois do fim do L12 e copiou o `sysop.db` antes de o coletor confirmar o lote da varredura | L12 como FN no banco da placa; VP no replay e no alerta (#17, 06:37:28) | `coleta.sh` espera 15 s (`ESPERA_LOTE`) antes de copiar o banco |
+| F11 | Sem a jail-sombra instalada, `fail2ban-client status sshd-sombra` falhou e o `set -e` parou a coleta | Sem `ambiente.txt`, `SHA256SUMS` e pacote; journal, gabarito e bancos já tinham sido copiados | A jail ausente fica registrada e a coleta segue |
+| F12 | Depois do desligamento de 30/11 01:00, o `sysopai-agent.timer` não voltou: estava `disabled` | Do boot até 06:36 os incidentes foram detectados, mas nenhum foi analisado | `systemctl enable --now sysopai-agent.timer`. A placa também não tem RTC: logs entre o boot e o NTP saem com a hora do desligamento |

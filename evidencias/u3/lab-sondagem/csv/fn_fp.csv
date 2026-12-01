@@ -1,0 +1,10 @@
+detector,tipo,episódio/IP,resultado,motivo provável,esperado no gabarito
+SYSOP-AI (replay do journal),service_probe,L10,FN,"abaixo do limiar: no máximo 4 sondagens em 10 min (limiar 5); uma sondagem isolada é agravante, não incidente (13.15)",nao_detectar
+SYSOP-AI (banco da placa),port_scan,L12,FN,não explicado pelo journal: investigar,detectar
+SYSOP-AI (banco da placa),service_probe,L10,FN,"abaixo do limiar: no máximo 4 sondagens em 10 min (limiar 5); uma sondagem isolada é agravante, não incidente (13.15)",nao_detectar
+fail2ban (simulado),port_scan,L12,FN,a jail sshd não lê o UFW: o fail2ban da placa não tem jail de varredura,detectar
+fail2ban (simulado),service_probe,L10,FN,a jail sshd não conta conexão fechada antes de autenticar,nao_detectar
+fail2ban (simulado),service_probe,L11,FN,a jail sshd não conta conexão fechada antes de autenticar,detectar
+"fail2ban (real, sshd-sombra)",port_scan,L12,FN,a jail sshd não lê o UFW: o fail2ban da placa não tem jail de varredura,detectar
+"fail2ban (real, sshd-sombra)",service_probe,L10,FN,a jail sshd não conta conexão fechada antes de autenticar,nao_detectar
+"fail2ban (real, sshd-sombra)",service_probe,L11,FN,a jail sshd não conta conexão fechada antes de autenticar,detectar

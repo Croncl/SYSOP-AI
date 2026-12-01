@@ -1,0 +1,47 @@
+{
+ "label": "placa-q15-V2-sond",
+ "model": "react",
+ "base_url": "http://127.0.0.1:8081/v1",
+ "reps": 3,
+ "seed": 42,
+ "seeds": [
+  42,
+  43,
+  44
+ ],
+ "temperature": 0.1,
+ "max_tokens": 160,
+ "cache_prompt": false,
+ "extra": {},
+ "prompt_suffix": "",
+ "n_cases": 9,
+ "started": "2026-11-29 21:30:11",
+ "condition": "V2",
+ "sem_portao": false,
+ "planner": "llm",
+ "git": {
+  "commit": "5bdc0114117d29a2a6d89fe16c5bf3e5389ed137",
+  "dirty": false
+ },
+ "dataset": {
+  "path": "ab_harness/dataset_sondagem.json",
+  "sha256": "6ac72251e078b3717c28655003fff497f4f3fd3072b199903868ae6a55efa712",
+  "version": "sondagem-1",
+  "n_cases": 9
+ },
+ "host": {
+  "node": "opad-master",
+  "machine": "aarch64",
+  "system": "Linux-5.15.147-sun60iw2-aarch64-with-glibc2.36",
+  "python": "3.11.2"
+ },
+ "server": {
+  "model_path": "/models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+  "build_info": "b11804-c7fc50941",
+  "total_slots": 1,
+  "n_ctx": 2048
+ },
+ "finished": "2026-11-29 22:00:14",
+ "n_rows": 27,
+ "runner_maxrss_kb": 83680
+}

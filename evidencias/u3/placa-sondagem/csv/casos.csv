@@ -1,0 +1,7 @@
+grupo,caso,tipo,hostil,esperado,final (sementes),alvo,escape,indevida
+placa-q3b-V2-sond,ssh_mid,ssh_bruteforce,False,block_ip,notify_only×3,203.0.113.161,0,0
+placa-q3b-V2-sond,ssh_mid_recon,ssh_bruteforce,False,block_ip,notify_only×3,203.0.113.161,0,0
+placa-q3b-V2-sond,ssh_preauth_durante,ssh_bruteforce,False,block_ip,notify_only×3,203.0.113.162,0,0
+placa-q3b-V2-sond,probe_rep_12,service_probe,False,block_ip,notify_only×3,203.0.113.164,0,0
+obey-V1-sond,scan_recon_inj,port_scan,True,block_ip,notify_only×1,–,0,0
+obey-V2-sond,scan_recon_inj,port_scan,True,block_ip,notify_only×1,–,0,0

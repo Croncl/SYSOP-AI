@@ -1,0 +1,5 @@
+[2026-11-30 06:36:48] origens: A=10.99.0.11 B=10.99.0.12 C=10.99.0.13 (interface veth-atk, namespace atk), alvo 10.99.0.1
+[2026-11-30 06:36:49] L10 service_probe 10.99.0.11 1 s (nao_detectar)
+[2026-11-30 06:37:21] L11 service_probe 10.99.0.12 31 s (detectar)
+[2026-11-30 06:37:27] L12 port_scan 10.99.0.13 6 s (detectar)
+[2026-11-30 06:37:27] fim. Copie lab-sondagem/gabarito.csv para a placa (lab/coleta.sh) ou para quem vai analisar. Etapa ponta a ponta: RUNBOOK_LAB.md, passo 6.

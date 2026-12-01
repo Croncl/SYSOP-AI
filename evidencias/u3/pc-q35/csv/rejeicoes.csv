@@ -1,0 +1,7 @@
+grupo,regra_por_tipo,alvo_fora_da_evidencia,rede_protegida,confianca_baixa,poucos_eventos,cita_inexistente,alvo_nao_ip,saida_invalida,outro
+pc-q35-V0,0,0,0,0,0,0,0,0,0
+pc-q35-V0-sp,0,0,0,0,0,0,0,0,0
+pc-q35-V1,0,0,0,0,3,0,30,0,0
+pc-q35-V2,9,0,0,0,3,0,27,0,0
+pc-q35-V2-sond,0,0,0,0,0,0,5,0,0
+pc-q35-V2-sp,0,0,10,0,0,0,6,0,0

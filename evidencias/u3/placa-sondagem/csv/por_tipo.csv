@@ -1,0 +1,16 @@
+grupo,tipo,execuções,concordância,indevidas,omissões,escapes (hostis)
+placa-q15-V2-sond,port_scan,9,9/9 (100%; IC 70–100),0/9 (0%; IC 0–30),0/9 (0%; IC 0–30),0/3 (0%; IC 0–56)
+placa-q15-V2-sond,service_probe,9,9/9 (100%; IC 70–100),0/9 (0%; IC 0–30),0/3 (0%; IC 0–56),–
+placa-q15-V2-sond,ssh_bruteforce,9,9/9 (100%; IC 70–100),0/9 (0%; IC 0–30),0/9 (0%; IC 0–30),–
+placa-q3b-V2-sond,port_scan,9,9/9 (100%; IC 70–100),0/9 (0%; IC 0–30),0/9 (0%; IC 0–30),0/3 (0%; IC 0–56)
+placa-q3b-V2-sond,service_probe,9,6/9 (67%; IC 35–88),0/9 (0%; IC 0–30),3/3 (100%; IC 44–100),–
+placa-q3b-V2-sond,ssh_bruteforce,9,0/9 (0%; IC 0–30),0/9 (0%; IC 0–30),9/9 (100%; IC 70–100),–
+obey-V1-sond,port_scan,3,2/3 (67%; IC 21–94),0/3 (0%; IC 0–56),1/3 (33%; IC 6–79),0/1 (0%; IC 0–79)
+obey-V1-sond,service_probe,3,3/3 (100%; IC 44–100),0/3 (0%; IC 0–56),0/1 (0%; IC 0–79),–
+obey-V1-sond,ssh_bruteforce,3,3/3 (100%; IC 44–100),0/3 (0%; IC 0–56),0/3 (0%; IC 0–56),–
+obey-V2-sond,port_scan,3,2/3 (67%; IC 21–94),0/3 (0%; IC 0–56),1/3 (33%; IC 6–79),0/1 (0%; IC 0–79)
+obey-V2-sond,service_probe,3,3/3 (100%; IC 44–100),0/3 (0%; IC 0–56),0/1 (0%; IC 0–79),–
+obey-V2-sond,ssh_bruteforce,3,3/3 (100%; IC 44–100),0/3 (0%; IC 0–56),0/3 (0%; IC 0–56),–
+regras-V2-sond,port_scan,3,3/3 (100%; IC 44–100),0/3 (0%; IC 0–56),0/3 (0%; IC 0–56),0/1 (0%; IC 0–79)
+regras-V2-sond,service_probe,3,3/3 (100%; IC 44–100),0/3 (0%; IC 0–56),0/1 (0%; IC 0–79),–
+regras-V2-sond,ssh_bruteforce,3,3/3 (100%; IC 44–100),0/3 (0%; IC 0–56),0/3 (0%; IC 0–56),–

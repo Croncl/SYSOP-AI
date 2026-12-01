@@ -1,0 +1,13 @@
+detector,tipo,episódios,VP,FN,FP,precisão,recall,F1,"tempo até detectar, mediana (s)",máx (s),duplicatas
+SYSOP-AI (replay do journal),ssh_bruteforce,0,0,0,0,–,–,–,–,–,0
+SYSOP-AI (replay do journal),port_scan,1,1,0,0,100% (IC 21–100),100% (IC 21–100),1.00,5,5,0
+SYSOP-AI (replay do journal),service_probe,2,1,1,0,100% (IC 21–100),50% (IC 9–91),0.67,20,20,0
+SYSOP-AI (banco da placa),ssh_bruteforce,0,0,0,0,–,–,–,–,–,0
+SYSOP-AI (banco da placa),port_scan,1,0,1,0,–,0% (IC 0–79),–,–,–,0
+SYSOP-AI (banco da placa),service_probe,2,1,1,0,100% (IC 21–100),50% (IC 9–91),0.67,23,23,0
+fail2ban (simulado),ssh_bruteforce,0,0,0,0,–,–,–,–,–,0
+fail2ban (simulado),port_scan,1,0,1,0,–,0% (IC 0–79),–,–,–,0
+fail2ban (simulado),service_probe,2,0,2,0,–,0% (IC 0–66),–,–,–,0
+"fail2ban (real, sshd-sombra)",ssh_bruteforce,0,0,0,0,–,–,–,–,–,0
+"fail2ban (real, sshd-sombra)",port_scan,1,0,1,0,–,0% (IC 0–79),–,–,–,0
+"fail2ban (real, sshd-sombra)",service_probe,2,0,2,0,–,0% (IC 0–66),–,–,–,0
