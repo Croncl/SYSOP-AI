@@ -56,6 +56,22 @@ print(b.decode(errors="replace").strip()[:40])' "$ip" "$ALVO" 2>/dev/null \
   echo "  ${DIM}sondagem repetida -> incidente service_probe${R}"
 }
 
+escalada() {      # conta nova + grupo privilegiado: o que um invasor faz DEPOIS de entrar (persistência)
+  local u=demo-intruso
+  id "$u" >/dev/null 2>&1 && sudo -n /usr/sbin/userdel "$u" 2>/dev/null
+  echo "  ${DIM}[1/3]${R} useradd ${CYN}${u}${R} (sem senha, shell nologin) ... "
+  sudo -n /usr/sbin/useradd -M -s /usr/sbin/nologin "$u" && echo "        ${RED}conta criada${R} ${DIM}(journal: new user)${R}"
+  sleep 2
+  echo "  ${DIM}[2/3]${R} usermod -aG ${CYN}sudo${R} ${u} ... "
+  sudo -n /usr/sbin/usermod -aG sudo "$u" && echo "        ${RED}conta no grupo sudo${R} ${DIM}(journal: add to group 'sudo')${R}"
+  sleep 3
+  echo "  ${DIM}[3/3]${R} desfazendo: userdel ${u} ... "
+  sudo -n /usr/sbin/userdel "$u" && echo "        ${GRN}conta removida${R}"
+  echo "  ${DIM}conta nova -> incidente high; entrada no grupo sudo -> incidente CRITICAL${R}"
+}
+
+[ "${1:-}" = escalada ] && { banner "${MAG}>> ESCALADA DE PRIVILEGIO" " — conta nova no grupo sudo (DEVE detectar)" "sessao local"; escalada; echo; echo "  ${B_}${GRN}>> ataque concluido.${R}"; exit 0; }
+
 ip netns list 2>/dev/null | grep -qw "$NS" || { echo "${RED}ERRO: namespace '$NS' nao existe. Rode o setup/t1-ataque.sh.${R}"; exit 1; }
 
 case "${1:-}" in
@@ -65,6 +81,6 @@ case "${1:-}" in
   scan-under)   banner "${YEL}>> VARREDURA PEQUENA" " — 9 portas (NAO deve detectar)" "$B"; port_scan "$B" -p 2000-2008 ;;
   probe)        banner "${RED}>> SONDAGEM DE SERVICO" " — 6 banner grabs (DEVE detectar)" "$C"; service_probe "$C" 6 ;;
   benign)       banner "${GRN}>> ACESSO BENIGNO" " — 2 erros de usuario (NAO deve detectar)" "$C"; ssh_invalid "$C" 2 demo_ok_ ;;
-  *) echo "uso: bash attack.sh {brute|scan|probe|brute-under|scan-under|benign}"; exit 2 ;;
+  *) echo "uso: bash attack.sh {brute|scan|probe|escalada|brute-under|scan-under|benign}"; exit 2 ;;
 esac
 echo; echo "  ${B_}${GRN}>> ataque concluido.${R} Veja o alvo (Terminal 2): o evento entra e, se cruzar o limiar, surge o INCIDENTE."

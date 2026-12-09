@@ -60,6 +60,10 @@ main{flex:1;display:grid;grid-template-columns:1.25fr .9fr 1.15fr;gap:12px;paddi
 .empty{color:var(--faint);text-align:center;padding:30px 10px;font-size:13px}
 
 /* feed */
+.flt{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:0 12px 8px;font-size:12px;color:var(--dim)}
+.flt select,.flt input{font:inherit;font-size:12px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--txt)}
+.flt input{width:118px}.flt .x{cursor:pointer;border:none;background:none;color:var(--dim);font-size:12px;text-decoration:underline}
+.ev.hid{display:none}
 .ev{display:grid;grid-template-columns:62px 1fr;gap:4px 10px;padding:7px 9px;border-radius:8px;border-left:3px solid var(--k,var(--faint));margin-bottom:5px;background:#f8fafc;cursor:pointer;animation:in .35s ease-out}
 .ev:hover{background:#ffffff;box-shadow:0 1px 6px #8aa0b833}
 @keyframes in{from{transform:translateY(-6px);background:#cfeefc}}
@@ -194,6 +198,13 @@ footer h2 .n{background:#d4dde7;color:var(--dim);border-radius:999px;padding:1px
   <div class="col">
     <h2>Requisições recebidas <span class="cnt" id="feedcnt">0</span></h2>
     <div class="help">Linhas reais do journal da placa (SSH e firewall). Clique numa linha para ver o texto original e a explicação completa.</div>
+    <div class="flt" id="flt">Filtrar:
+      <input id="f-ip" list="f-ips" placeholder="IP (ex.: 10.99.0.11)" title="IP de origem; aceita início do endereço (10.99.)">
+      <datalist id="f-ips"></datalist>
+      <select id="f-per" title="Período"><option value="0">todo o período</option><option value="60">último 1 min</option><option value="300">últimos 5 min</option><option value="600">últimos 10 min</option><option value="1800">últimos 30 min</option></select>
+      <select id="f-kind" title="Tipo de atividade"><option value="">todos os tipos</option></select>
+      <button class="x" id="f-clr" title="Limpar filtros">limpar</button>
+    </div>
     <div class="scroll" id="feed"><div class="empty">Nenhuma requisição ainda.<br>Dispare um ataque no Terminal 1.</div></div>
   </div>
   <div class="col">
@@ -237,13 +248,21 @@ const LOG = {
     s:u=>`Login autenticado com sucesso${u?` (${u})`:""}.`,
     l:"Acesso legítimo, normalmente. Mas se o MESMO IP teve muitas falhas antes, o código abre 'atividade pós-login' (pode ser uma senha descoberta)."},
   session_open:{lbl:"SESSÃO",c:"--faint",stage:1,s:()=>"Sessão aberta.",l:"Uma sessão SSH começou (após login bem-sucedido)."},
+  account_new:{lbl:"CONTA NOVA",c:"--orange",stage:2,
+    s:u=>`Conta nova criada na placa: "${(u||"?").replace(/[,']/g,"")}".`,
+    l:"Criar uma conta é um jeito clássico de o invasor garantir que volta depois (persistência). O código abre incidente para TODA conta nova: numa placa de servidor, isso quase nunca é rotina."},
+  account_priv:{lbl:"ESCALADA",c:"--red",stage:2,
+    s:u=>`A conta "${(u||"?").replace(/[,']/g,"")}" entrou no grupo sudo (vira administradora).`,
+    l:"Entrar num grupo privilegiado (sudo, adm, docker, root…) dá poder de root. Depois de um invasor entrar, é o passo seguinte: escalar privilégio. O código abre incidente CRÍTICO na hora, sem limiar."},
+  account_del:{lbl:"CONTA REMOVIDA",c:"--faint",stage:1,
+    s:u=>`Conta removida: "${(u||"?").replace(/[,']/g,"")}".`,l:"Remoção de conta (aqui, a demonstração desfazendo a conta de teste)."},
   session_close:{lbl:"LOGOUT",c:"--faint",stage:1,s:()=>"Sessão encerrada.",l:"Uma sessão SSH terminou."},
 };
 const KIND = {
   ssh_bruteforce:{n:"Força bruta SSH",w:"Muitas tentativas de login falhas do mesmo IP. Objetivo: adivinhar usuário e senha."},
   port_scan:{n:"Varredura de portas",w:"O IP testou muitas portas para descobrir quais serviços a placa expõe. Costuma preceder um ataque."},
   service_probe:{n:"Sondagem de versão",w:"Conexões repetidas que só leem a identificação do serviço (versão), sem tentar login. É reconhecimento."},
-  post_login_activity:{n:"Atividade pós-login",w:"Login bem-sucedido logo após várias falhas do mesmo IP. Pode ser uma senha descoberta, por isso é grave."},
+  post_login_activity:{n:"Atividade pós-login",w:"O que acontece DEPOIS da entrada: login aceito logo após várias falhas do mesmo IP (senha descoberta), conta nova criada ou conta colocada num grupo de administrador (escalada de privilégio). É grave."},
 };
 const INC_ST = ["open","analyzed","pending_approval","mitigated"];
 const INC_ST_PT = {open:"aberto",analyzed:"analisado",pending_approval:"aguarda humano",mitigated:"mitigado",failed:"falhou",closed:"fechado"};
@@ -313,6 +332,26 @@ let nowAt=0;
 
 // ---------- feed ----------
 let feedN=0;
+// ---------- filtros das requisições (IP, período, tipo; combináveis) ----------
+const seenIps=new Set();
+function matchFlt(ev){
+  const ip=$("f-ip").value.trim(), per=+$("f-per").value, k=$("f-kind").value;
+  const ok=(!ip||ev.dataset.ip.startsWith(ip)) && (!per||(Date.now()/1000-ev.dataset.ts)<=per) && (!k||ev.dataset.kind===k);
+  ev.classList.toggle("hid",!ok); return ok;
+}
+function updFeedCnt(){
+  const all=$("feed").querySelectorAll(".ev"), vis=[...all].filter(e=>!e.classList.contains("hid")).length;
+  const on=$("f-ip").value.trim()||+$("f-per").value||$("f-kind").value;
+  $("feedcnt").textContent=on?`${vis} de ${all.length} (filtrado)`:feedN+" nesta sessão";
+}
+function applyFlt(){ $("feed").querySelectorAll(".ev").forEach(matchFlt); updFeedCnt(); }
+(function initFlt(){
+  const sel=$("f-kind"); for(const [k,d] of Object.entries(LOG)){ const o=document.createElement("option"); o.value=k; o.textContent=d.lbl.toLowerCase(); sel.appendChild(o); }
+  $("f-ip").oninput=applyFlt; $("f-per").onchange=applyFlt; $("f-kind").onchange=applyFlt;
+  $("f-clr").onclick=()=>{ $("f-ip").value=""; $("f-per").value="0"; $("f-kind").value=""; applyFlt(); };
+  setInterval(()=>{ if(+$("f-per").value) applyFlt(); },5000);   // período é relativo a "agora": reavalia
+})();
+
 function onLog(m){
   const d=LOG[m.kind]||LOG.ssh_probe, box=$("feed"); clearEmpty(box);
   const ev=el("div","ev"); ev.style.setProperty("--k",`var(${d.c})`);
@@ -325,7 +364,9 @@ function onLog(m){
   const more=el("div","more"); more.appendChild(el("div",null,"Linha original do journal:"));
   more.appendChild(el("div","raw mono",m.raw)); more.appendChild(el("div",null,d.l)); ev.appendChild(more);
   ev.onclick=()=>ev.classList.toggle("open");
-  box.prepend(ev); feedN++; $("feedcnt").textContent=feedN+" nesta sessão";
+  ev.dataset.ip=m.ip||""; ev.dataset.kind=m.kind||"ssh_probe"; ev.dataset.ts=m.ts||Date.now()/1000;
+  if(m.ip&&!seenIps.has(m.ip)){ seenIps.add(m.ip); const o=document.createElement("option"); o.value=m.ip; $("f-ips").appendChild(o); }
+  box.prepend(ev); feedN++; matchFlt(ev); updFeedCnt();
   while(box.children.length>250) box.lastChild.remove();
   pulse(0,d.c==="--faint"?"--green":d.c,1200); setTimeout(()=>pulse(1,"--cyan",1200),250);
   if(d.stage===2) setTimeout(()=>pulse(2,d.c,1500),500);

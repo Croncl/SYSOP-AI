@@ -5,6 +5,7 @@
 #   ./atacar.sh brute     forca bruta SSH, 12 usuarios inexistentes   -> DEVE detectar
 #   ./atacar.sh scan      varredura nmap das portas 1-100             -> DEVE detectar
 #   ./atacar.sh probe     sondagem de versao, 6 banner grabs          -> DEVE detectar
+#   ./atacar.sh escalada  conta nova no grupo sudo (desfeita em seguida) -> DEVE detectar
 #   ./atacar.sh brute-under | scan-under | benign                     -> NAO deve alarmar (controle)
 #   ./atacar.sh todos     brute, scan e probe em sequencia
 #   ./atacar.sh reset     desbane os IPs da demo
@@ -30,7 +31,8 @@ run() { ssh -t -o ConnectTimeout=8 "$HOST" "$prep && SPEED=${SPEED:-1} PROBE_GAP
 
 case "$CEN" in
   brute|scan|probe|brute-under|scan-under|benign) run "$CEN" ;;
+  escalada) ssh -t -o ConnectTimeout=8 "$HOST" "bash $D/attack.sh escalada" ;;
   todos) run brute && run scan && run probe ;;
-  reset) ssh -t "$HOST" 'for ip in 10.99.0.11 10.99.0.12 10.99.0.13; do sudo -n fail2ban-client set sshd unbanip $ip 2>/dev/null; done; echo "IPs da demo desbanidos."' ;;
-  *) sed -n '4,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  reset) ssh -t "$HOST" 'for ip in 10.99.0.11 10.99.0.12 10.99.0.13; do sudo -n fail2ban-client set sshd unbanip $ip 2>/dev/null; done; echo "IPs da demo desbanidos."; id demo-intruso >/dev/null 2>&1 \&\& sudo -n /usr/sbin/userdel demo-intruso \&\& echo "conta demo-intruso removida."' ;;
+  *) sed -n '4,14p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

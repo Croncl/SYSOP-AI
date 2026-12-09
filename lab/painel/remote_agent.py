@@ -9,9 +9,9 @@ WINDOW = 600  # janela da triagem (10 min), igual a triage.py
 
 KEYS = ("Invalid user", "Failed password", "Connection closed", "Connection reset", "Accepted",
         "session opened", "session closed", "[UFW BLOCK", "Did not receive identification",
-        "banner exchange")
+        "banner exchange", "new user: name=", "to group 'sudo'", "delete user")
 RX_IP = re.compile(r"(?:from|by|SRC=)\s*(\d{1,3}(?:\.\d{1,3}){3})")
-RX_USER = re.compile(r"(?:Invalid user|Failed password for(?: invalid user)?|Accepted \S+ for)\s+(\S*)")
+RX_USER = re.compile(r"(?:name=|add '|delete user '|Invalid user|Failed password for(?: invalid user)?|Accepted \S+ for)\s+(\S*)")
 RX_DPT = re.compile(r"\bDPT=(\d{1,5})\b")
 RX_PROTO = re.compile(r"\bPROTO=(\w+)")
 
@@ -28,6 +28,9 @@ def ro():
 
 
 def classify(msg):
+    if "new user: name=" in msg: return "account_new"
+    if "to group 'sudo'" in msg: return "account_priv"
+    if "delete user" in msg: return "account_del"
     if "Invalid user" in msg: return "ssh_invalid_user"
     if "Failed password" in msg: return "ssh_fail"
     if "[UFW BLOCK" in msg: return "ufw_block"
@@ -101,7 +104,8 @@ def main():
     except sqlite3.Error as e:
         out({"t": "warn", "msg": f"banco indisponivel: {e}"})
 
-    p = subprocess.Popen(["journalctl", "-f", "-n", "0", "-o", "cat", "--no-pager", "-t", "sshd", "-t", "kernel"],
+    p = subprocess.Popen(["journalctl", "-f", "-n", "0", "-o", "cat", "--no-pager", "-t", "sshd", "-t", "kernel",
+                          "-t", "useradd", "-t", "usermod", "-t", "userdel"],
                          stdout=subprocess.PIPE, text=True, bufsize=1, errors="replace")
     last_poll = last_health = 0.0
     try:

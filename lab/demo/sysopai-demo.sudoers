@@ -17,6 +17,12 @@ Cmnd_Alias SYSOPAI_SVC = /usr/bin/systemctl start sysopai-collector.service, \
                          /usr/bin/systemctl stop sysopai-agent.timer, \
                          /usr/bin/systemctl start sysopai-agent.timer
 
-opad ALL=(root)  NOPASSWD: SYSOPAI_NET, SYSOPAI_F2B, SYSOPAI_SVC
+# Cenário 'escalada' (conta nova + grupo sudo, desfeita em seguida). Argumentos FIXOS: só a conta 'demo-intruso',
+# sem senha e sem shell (nologin), então ela nunca serve para entrar na placa:
+Cmnd_Alias SYSOPAI_ACC = /usr/sbin/useradd -M -s /usr/sbin/nologin demo-intruso, \
+                         /usr/sbin/usermod -aG sudo demo-intruso, \
+                         /usr/sbin/userdel demo-intruso
+
+opad ALL=(root)  NOPASSWD: SYSOPAI_NET, SYSOPAI_F2B, SYSOPAI_SVC, SYSOPAI_ACC
 # Leitura do banco do serviço e execução do agente (nó Plan/LLM e verificação), como o usuário de serviço:
 opad ALL=(sysop) NOPASSWD: /home/projetos/SYSOP-AI/venv/bin/python
