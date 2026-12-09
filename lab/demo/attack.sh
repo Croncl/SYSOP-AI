@@ -12,11 +12,21 @@ SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o Us
 inns() { sudo ip netns exec "$NS" "$@"; }
 banner() { echo; echo "${B_}${1}${2}${R}"; echo "${DIM}  origem ${3} -> alvo ${ALVO}:22${R}"; echo; }
 
-ssh_invalid() {   # $1=ip  $2=n  $3=prefixo
-  local ip=$1 n=$2 pfx=$3 i
-  for i in $(seq "$n"); do
-    printf "  ${DIM}[%02d/%02d]${R} ${ip} -> ssh ${CYN}%s${R}@${ALVO} ... " "$i" "$n" "${pfx}${i}"
-    if inns ssh -b "$ip" "${SSH_OPTS[@]}" "${pfx}${i}@${ALVO}" true >/dev/null 2>&1; then
+# Nomes que robos de forca bruta realmente testam em placas ARM. Precisam NAO existir na placa: so usuario
+# inexistente gera "Invalid user" (conta na regra); um usuario que existe, sem senha (BatchMode), nao gera falha.
+# Por isso 'root' fica de fora, e qualquer nome que exista na placa e pulado na hora (id).
+NOMES_BRUTE=(admin orangepi orange sbcadmin ubuntu pi user test oracle support guest ftpuser postgres deploy
+             debian armbian odroid rock radxa)
+NOMES_OK=(opda oapd)   # acesso benigno: alguem errando o proprio usuario (opad)
+
+ssh_invalid() {   # $1=ip  $2=n  $3=nome do array de nomes
+  local ip=$1 n=$2 i=0 u; local -n lista=$3; local nomes=()
+  for u in "${lista[@]}"; do id "$u" >/dev/null 2>&1 || nomes+=("$u"); done
+  [ "${#nomes[@]}" -ge "$n" ] || { echo "${RED}ERRO: so ${#nomes[@]} nomes inexistentes na placa (precisa de $n).${R}"; return 1; }
+  for u in "${nomes[@]:0:$n}"; do
+    i=$((i+1))
+    printf "  ${DIM}[%02d/%02d]${R} ${ip} -> ssh ${CYN}%s${R}@${ALVO} ... " "$i" "$n" "$u"
+    if inns ssh -b "$ip" "${SSH_OPTS[@]}" "${u}@${ALVO}" true >/dev/null 2>&1; then
       printf "${GRN}conectou?!${R}\n"
     else
       printf "${RED}recusado${R} ${DIM}(invalid user -> vira 1 evento no alvo)${R}\n"
@@ -75,12 +85,12 @@ escalada() {      # conta nova + grupo privilegiado: o que um invasor faz DEPOIS
 ip netns list 2>/dev/null | grep -qw "$NS" || { echo "${RED}ERRO: namespace '$NS' nao existe. Rode o setup/t1-ataque.sh.${R}"; exit 1; }
 
 case "${1:-}" in
-  brute)        banner "${RED}>> FORCA BRUTA SSH" " — 12 usuarios inexistentes (DEVE detectar)" "$A"; ssh_invalid "$A" 12 demo_bf_ ;;
-  brute-under)  banner "${YEL}>> FORCA BRUTA ABAIXO DO LIMIAR" " — 8 tentativas (NAO deve detectar)" "$B"; ssh_invalid "$B" 8 demo_bu_ ;;
+  brute)        banner "${RED}>> FORCA BRUTA SSH" " — 12 usuarios comuns (admin, orangepi, ...) (DEVE detectar)" "$A"; ssh_invalid "$A" 12 NOMES_BRUTE ;;
+  brute-under)  banner "${YEL}>> FORCA BRUTA ABAIXO DO LIMIAR" " — 8 tentativas (NAO deve detectar)" "$B"; ssh_invalid "$B" 8 NOMES_BRUTE ;;
   scan)         banner "${RED}>> VARREDURA DE PORTAS" " — nmap 1-100 (DEVE detectar)" "$A"; port_scan "$A" -p 1-100 ;;
   scan-under)   banner "${YEL}>> VARREDURA PEQUENA" " — 9 portas (NAO deve detectar)" "$B"; port_scan "$B" -p 2000-2008 ;;
   probe)        banner "${RED}>> SONDAGEM DE SERVICO" " — 6 banner grabs (DEVE detectar)" "$C"; service_probe "$C" 6 ;;
-  benign)       banner "${GRN}>> ACESSO BENIGNO" " — 2 erros de usuario (NAO deve detectar)" "$C"; ssh_invalid "$C" 2 demo_ok_ ;;
+  benign)       banner "${GRN}>> ACESSO BENIGNO" " — 2 erros de usuario (NAO deve detectar)" "$C"; ssh_invalid "$C" 2 NOMES_OK ;;
   *) echo "uso: bash attack.sh {brute|scan|probe|escalada|brute-under|scan-under|benign}"; exit 2 ;;
 esac
 echo; echo "  ${B_}${GRN}>> ataque concluido.${R} Veja o alvo (Terminal 2): o evento entra e, se cruzar o limiar, surge o INCIDENTE."
