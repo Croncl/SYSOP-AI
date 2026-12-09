@@ -1,0 +1,22 @@
+# SYSOP-AI — demonstração (laboratório O3). Instalado em /etc/sudoers.d/sysopai-demo.
+#
+# IMPORTANTE: o usuário 'opad' JÁ pertence ao grupo 'sudo' e portanto já tem root com senha.
+# Este arquivo NÃO concede nenhum poder novo: apenas dispensa a senha nos comandos usados
+# durante a apresentação, para o painel não interromper a demo pedindo senha a cada ação.
+# Remova o arquivo depois da demonstração se quiser voltar ao comportamento padrão
+# (lab/demo/install.sh --uninstall faz isso).
+#
+# Comandos de rede do laboratório (namespace do atacante, varredura nmap, regra temporária do UFW):
+Cmnd_Alias SYSOPAI_NET = /usr/bin/ip, /usr/bin/nmap, /usr/sbin/ufw, /sbin/ufw
+# Consulta/ban do fail2ban (o ban real do agente usa o sudoers do próprio serviço, não este):
+Cmnd_Alias SYSOPAI_F2B = /usr/bin/fail2ban-client
+# Controle dos serviços da demo (apenas estas unidades, apenas estas ações):
+Cmnd_Alias SYSOPAI_SVC = /usr/bin/systemctl start sysopai-collector.service, \
+                         /usr/bin/systemctl restart sysopai-collector.service, \
+                         /usr/bin/systemctl status sysopai-collector.service, \
+                         /usr/bin/systemctl stop sysopai-agent.timer, \
+                         /usr/bin/systemctl start sysopai-agent.timer
+
+opad ALL=(root)  NOPASSWD: SYSOPAI_NET, SYSOPAI_F2B, SYSOPAI_SVC
+# Leitura do banco do serviço e execução do agente (nó Plan/LLM e verificação), como o usuário de serviço:
+opad ALL=(sysop) NOPASSWD: /home/projetos/SYSOP-AI/venv/bin/python

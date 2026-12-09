@@ -1,0 +1,306 @@
+===============================================================================
+ SYSOP-AI  -  TUTORIAL DA DEMONSTRACAO AO VIVO (laboratorio O3)
+ Deteccao de ataques em tempo real na Orange Pi 4 Pro, com resposta aprovada
+ por humano. Grupo 3 - Seguranca de Redes (IMD0703) - IMD/UFRN.
+===============================================================================
+
+SUMARIO
+  0. O que a demo mostra
+  1. Pergunta-chave: o sistema bane sozinho?
+  2. Visao geral (2 terminais)
+  3. Pre-requisitos e conexao
+  4. Instalacao (uma unica vez, na placa)
+  5. Rodar a demonstracao
+  6. O menu de ataques (Terminal 1)
+  7. Como aplicar o que a LLM propoe (cadeia do ban, passo a passo)
+  8. Encerrar e restaurar a placa
+  9. Salvar no git (branch)
+ 10. Como funciona por dentro (resumo tecnico)
+ 11. Solucao de problemas
+
+
+-------------------------------------------------------------------------------
+0. O QUE A DEMO MOSTRA
+-------------------------------------------------------------------------------
+Voce dispara ataques reais de um painel (Terminal 1) e ve a placa REAGIR em
+tempo real (Terminal 2): as linhas reais do SSH/UFW aparecem e, quando o codigo
+detecta um padrao de ataque, salta um banner de INCIDENTE. Em seguida, o modelo
+de linguagem local (LLM) propoe UMA resposta, que so e aplicada se um humano
+aprovar.
+
+E o mesmo laboratorio do artigo (Secao 4.5 / Tabela 5): o "atacante" e um
+network namespace dentro da propria placa (IPs 10.99.0.11/.12/.13), com trafego
+passando por UFW, sshd e fail2ban DE VERDADE.
+
+
+-------------------------------------------------------------------------------
+1. PERGUNTA-CHAVE: O SISTEMA BANE SOZINHO?
+-------------------------------------------------------------------------------
+NAO. O ban NUNCA e automatico. O caminho e:
+
+   1) O CODIGO detecta (regras + SQL). Nao e a IA que detecta.
+   2) O LLM local le o incidente e PROPOE uma acao em JSON (ex.: banir um IP).
+   3) O codigo VALIDA a proposta (tipo de incidente, evidencia, rede protegida,
+      numero de eventos, confianca >= 0,80). Se algo falhar, vira "so notificar".
+   4) A acao fica como "pending" (pendente).
+   5) UM HUMANO APROVA, pela linha de comando. A aprovacao e gravada num banco
+      SEPARADO (approvals.db), que o servico so consegue LER. Assim, um agente
+      comprometido nao consegue se auto-aprovar.
+   6) So entao o fail2ban aplica o ban, e o agente VERIFICA (Reflect) se o
+      bloqueio ficou mesmo ativo.
+
+Resumo: a IA so aconselha. A seguranca vem do codigo e da aprovacao humana.
+
+
+-------------------------------------------------------------------------------
+2. VISAO GERAL (2 TERMINAIS)
+-------------------------------------------------------------------------------
+  +----------------------------------+   +----------------------------------+
+  | TERMINAL 1 - ATACANTE            |   | TERMINAL 2 - ALVO (Orange Pi)    |
+  | voce comanda os ataques          |   | reage ao vivo (feed + banner)    |
+  |                                  |   |                                  |
+  |  [1] forca bruta SSH  -> detecta |   |  09:33 ATAQUE SSH  Invalid user  |
+  |  [2] varredura nmap   -> detecta |   |        ... from 10.99.0.11       |
+  |  [5] sondagem servico -> detecta |   |  +==============================+|
+  |  [3][4][6] casos benignos        |   |  | DETECTADO: INCIDENTE #20     ||
+  |  [9] cadeia do ban (aprovacao)   |   |  | forca bruta SSH 10.99.0.11   ||
+  |                                  |   |  +==============================+|
+  +----------------------------------+   +----------------------------------+
+
+Os dois terminais sao sessoes SSH na mesma placa. Abra lado a lado.
+
+
+-------------------------------------------------------------------------------
+3. PRE-REQUISITOS E CONEXAO
+-------------------------------------------------------------------------------
+Na PLACA (ja atendido neste projeto):
+  - coletor sysopai-collector ativo; LLM no 127.0.0.1:8080; fail2ban; nmap; tmux.
+
+No NOTEBOOK de onde voce apresenta:
+  - Tailscale instalado e logado (tailscale status deve mostrar "opad-master"),
+    OU estar na mesma rede local (LAN) da placa.
+  - Chave SSH que a placa aceita.
+
+CONECTAR (duas formas equivalentes):
+  - Pela LAN:        ssh opad@192.168.0.6
+  - Pelo Tailscale:  ssh opad@100.111.186.82   (ou use o alias "ssh opad")
+
+Para criar o alias "opad" no notebook (opcional, uma vez):
+  mkdir -p ~/.ssh && chmod 700 ~/.ssh
+  cat >> ~/.ssh/config <<'EOF'
+  Host opad
+      HostName 100.111.186.82
+      User opad
+      IdentityFile ~/.ssh/id_ed25519
+  EOF
+  # teste:
+  ssh opad true && echo "conecta OK"
+
+OBS.: os arquivos .bat da pasta "OPAD conexao ssh" sao do Windows e NAO
+funcionam no Debian. No Debian, use "ssh opad@..." como acima.
+
+
+-------------------------------------------------------------------------------
+4. INSTALACAO (UMA UNICA VEZ, NA PLACA)
+-------------------------------------------------------------------------------
+Pede a senha do sudo UMA vez. Instala um arquivo de sudoers RESTRITO (apenas os
+comandos da demo), para a apresentacao nao parar pedindo senha. O usuario "opad"
+ja tem sudo; isso nao concede poder novo.
+
+  ssh opad@192.168.0.6 'cd /home/projetos/SYSOP-AI && bash lab/demo/install.sh'
+
+Desfazer a instalacao (remove o sudoers da demo):
+  ssh opad@192.168.0.6 'bash /home/projetos/SYSOP-AI/lab/demo/install.sh --uninstall'
+
+
+-------------------------------------------------------------------------------
+5. RODAR A DEMONSTRACAO
+-------------------------------------------------------------------------------
+Abra DOIS terminais lado a lado.
+
+TERMINAL 2 - ALVO (abra este PRIMEIRO):
+  ssh opad@192.168.0.6
+  bash /home/projetos/SYSOP-AI/lab/demo/t2-alvo.sh
+  -> fica em "aguardando ataques" ate voce disparar algo no Terminal 1.
+
+TERMINAL 1 - ATACANTE:
+  ssh opad@192.168.0.6
+  bash /home/projetos/SYSOP-AI/lab/demo/t1-ataque.sh
+  -> prepara o laboratorio (idempotente) e abre o menu.
+
+Dica de projecao: para deixar o ataque mais lento e visivel, saia do menu com
+"q" e rode um ataque direto, controlando a velocidade:
+  SPEED=1 bash /home/projetos/SYSOP-AI/lab/demo/attack.sh brute
+  (SPEED = segundos entre tentativas; PROBE_GAP controla a sondagem)
+
+
+-------------------------------------------------------------------------------
+6. O MENU DE ATAQUES (TERMINAL 1)
+-------------------------------------------------------------------------------
+Teclas (cada ataque e real, contra a placa, vindo do namespace do atacante):
+
+  DEVE detectar:
+    [1] forca bruta SSH     12 usuarios inexistentes de 10.99.0.11
+    [2] varredura de portas nmap -sS 1-100 de 10.99.0.11
+    [5] sondagem de servico 6 "banner grabs" do SSH de 10.99.0.13
+
+  NAO deve alarmar (controle negativo):
+    [3] forca bruta fraca   8 tentativas (abaixo do limiar 10)
+    [4] varredura pequena   9 portas
+    [6] acesso benigno      2 erros de usuario
+
+  Resposta a incidente:
+    [9] cadeia do ban       LLM propoe -> VOCE aprova -> fail2ban -> verifica
+
+  Utilidades:
+    [r] desfaz os bans da demo   [s] status   [q] sair
+
+IMPORTANTE (consolidacao): repetir o MESMO ataque do MESMO IP dentro de 10 min
+SOMA ao incidente que ja existe (um incidente por ataque), em vez de abrir um
+novo. Entao o banner de INCIDENTE so salta na primeira vez. Para a demo mostrar
+incidentes novos a cada rodada, use tipos diferentes (1, depois 2, depois 5) ou
+rode o reset ([r] desbana; para zerar os incidentes, veja o item 8).
+
+
+-------------------------------------------------------------------------------
+7. COMO APLICAR O QUE A LLM PROPOE  (CADEIA DO BAN, PASSO A PASSO)
+-------------------------------------------------------------------------------
+Esta e a parte que mostra a RESPOSTA ao incidente. Ha dois jeitos.
+
+--- JEITO FACIL (pelo menu) ---
+No Terminal 1, aperte [9]. O script faz, em ordem:
+  a) roda o agente (no Plan/LLM) em cada incidente aberto  (~50 s por incidente)
+  b) lista as acoes PROPOSTAS e pendentes
+  c) pergunta o ID da acao que voce quer APROVAR
+     -> digite o ID da acao cujo IP e 10.99.0.1x (confira o IP na tela!)
+  d) roda o agente de novo para EXECUTAR o aprovado e VERIFICAR
+  e) mostra os IPs banidos agora no fail2ban
+
+--- JEITO MANUAL (entendendo cada comando) ---
+Rode na placa (como opad), em /home/projetos/SYSOP-AI:
+
+  # 1) o agente analisa os incidentes abertos; o LLM propoe UMA acao por incidente
+  sudo -u sysop venv/bin/python sysopai/cli.py run-once --max 5
+
+  # 2) ver as acoes propostas, pendentes de aprovacao humana
+  venv/bin/python sysopai/cli.py pending
+  #   exemplo de saida:
+  #   #17 incidente=20 ban_ip_fail2ban {"ip":"10.99.0.11",...} conf=0.95 | aguardando aprovacao
+
+  # 3) APROVAR uma acao especifica (voce e o administrador humano).
+  #    Confira o IP mostrado ANTES de confirmar com "s". Aprove so IPs 10.99.0.1x.
+  venv/bin/python sysopai/cli.py approve 17
+
+  # 4) o agente executa o que foi aprovado e verifica o efeito (Reflect)
+  sudo -u sysop venv/bin/python sysopai/cli.py run-once --max 5
+
+  # 5) conferir que o IP esta banido de verdade
+  sudo fail2ban-client get sshd banip        # deve conter o IP aprovado
+
+  # 6) provar o bloqueio: pelo IP banido a conexao e recusada
+  sudo ip netns exec atk ssh -b 10.99.0.11 -o BatchMode=yes -o ConnectTimeout=5 \
+      teste@10.99.0.1 true        # deve dar timeout/conexao recusada
+
+  # 7) desfazer (so o administrador)
+  sudo fail2ban-client set sshd unbanip 10.99.0.11
+
+O QUE O CODIGO IMPEDE, mesmo que o LLM peca (validacoes antes de executar):
+  - nunca bane rede protegida (LAN do cluster, roteador, loopback, Tailscale);
+  - o alvo do ban TEM de estar na evidencia do incidente;
+  - exige no minimo 10 eventos (contagem vinda do SQL) e confianca >= 0,80;
+  - acao que nao cabe no tipo de incidente e rejeitada;
+  - saida invalida, duvida ou erro => "so notificar" (falha fechada).
+
+No Terminal 2 (alvo), durante tudo isso, voce ve:
+  >> LLM propos: ban_ip_fail2ban (conf 0.95) - aguardando aprovacao humana
+  >> ACAO #NN verified: ban_ip_fail2ban (bloqueio aplicado)
+
+
+-------------------------------------------------------------------------------
+8. ENCERRAR E RESTAURAR A PLACA
+-------------------------------------------------------------------------------
+  ssh opad@192.168.0.6 'bash /home/projetos/SYSOP-AI/lab/demo/stop-demo.sh'
+
+Isso: encerra a tela, desbana os IPs 10.99.0.x, restaura o maxretry do fail2ban
+ao valor original e derruba o namespace do atacante.
+
+Os INCIDENTES ficam no banco (sao evidencia; a trilha de auditoria e
+append-only). Para um ensaio do zero, fechar os incidentes da demo:
+  sudo -u sysop /home/projetos/SYSOP-AI/venv/bin/python - <<'EOF'
+  import sqlite3
+  c=sqlite3.connect("/var/lib/sysopai/sysop.db")
+  n=c.execute("UPDATE incidents SET status='closed' "
+              "WHERE src_ip LIKE '10.99.0.%' AND status NOT IN ('mitigated','closed')").rowcount
+  c.commit(); print("incidentes da demo fechados:", n)
+  EOF
+(Isso NAO apaga nada: so marca como 'closed', para a proxima rodada abrir novos.)
+
+
+-------------------------------------------------------------------------------
+9. SALVAR NO GIT (BRANCH)
+-------------------------------------------------------------------------------
+Na placa:
+  ssh opad@192.168.0.6
+  cd /home/projetos/SYSOP-AI
+  git fetch && git checkout demo && git pull
+
+A demo ja esta publicada no branch "demo" do GitHub (lab/demo + lab/painel).
+Para clonar no notebook:
+  git clone -b demo https://github.com/Croncl/SYSOP-AI.git
+Detalhes (chave SSH, alias opad): lab/demo/README.md, secao "Clonar no notebook".
+
+
+-------------------------------------------------------------------------------
+10. COMO FUNCIONA POR DENTRO (RESUMO TECNICO)
+-------------------------------------------------------------------------------
+  journald/UFW/fail2ban --> coletor --> SQLite --> regras (triagem) --> incidentes
+                                                              |
+       Triage -> Analyze -> Plan(LLM, 1 chamada) -> Execute -> Reflect -> Summarize
+                                   |                     |
+                     JSON validado por codigo     escrita so apos aprovacao humana
+
+  - Coletor (collector.py): segue o journal e grava eventos; a cada lote ja roda
+    a triagem, entao os incidentes aparecem sozinhos poucos segundos apos o ataque.
+  - Deteccao por IP: forca bruta SSH = >=10 falhas do mesmo IP em 10 min;
+    varredura = >=10 portas distintas; sondagem repetida = service_probe.
+  - LLM: Qwen2.5-1.5B (Q4_K_M) via llama.cpp, ~50 s por incidente na placa.
+  - Ban: executado pelo fail2ban, SO apos aprovacao humana (item 1 e 7).
+
+  Arquivos da demo (lab/demo/):
+    run-demo.sh      abre a demo em tela unica (tmux) a partir do notebook
+    demo.sh          lancador na placa (tmux de 3 paineis) - alternativa
+    t1-ataque.sh     Terminal 1: prepara o lab e abre o menu de ataques
+    t2-alvo.sh       Terminal 2: feed ao vivo do alvo (monitor.py)
+    control.sh       menu de ataques e a cadeia do ban
+    attack.sh        dispara um cenario (mostra cada passo)
+    monitor.py       feed do alvo: journal ao vivo + banner de incidente
+    watch.py         painel alternativo (quadro que atualiza a cada 2 s)
+    setup.sh         preparacao idempotente (coletor, fail2ban, netns)
+    stop-demo.sh     encerra e restaura
+    install.sh       instala o sudoers restrito (uma vez)
+    sysopai-demo.sudoers   o sudoers restrito da demo
+
+
+-------------------------------------------------------------------------------
+11. SOLUCAO DE PROBLEMAS
+-------------------------------------------------------------------------------
+- "pede senha o tempo todo": rode o install.sh (item 4) e reabra a sessao SSH.
+- "o ataque nao gera incidente novo": e a consolidacao (item 6). Use outro tipo
+  de ataque ou feche os incidentes da demo (item 8).
+- "a varredura [2] nao detecta": depende do log do UFW. As regras do UFW seguem
+  no kernel mesmo com a unidade 'failed'; se precisar, reative:
+    sudo systemctl restart ufw      (ou  sudo ufw --force enable)
+- "a cadeia do ban [9] falha / demora": confira o LLM:
+    curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8080/health   (deve dar 200)
+  Cada incidente custa ~50 s de inferencia; e normal.
+- "nada aparece no Terminal 2": confirme que esta rodando t2-alvo.sh e que o
+  coletor esta ativo:  systemctl is-active sysopai-collector
+- "fail2ban baniu o atacante sozinho antes do SYSOP-AI ver": o setup sobe o
+  maxretry para 1000 durante a demo; confira:
+    sudo fail2ban-client get sshd maxretry        (deve dar 1000 durante a demo)
+- NUNCA ataque pela faixa do Tailscale (100.64.0.0/10): o fail2ban a ignora e,
+  pior, voce poderia se trancar fora da placa. Use sempre o namespace (10.99.0.x).
+
+===============================================================================
+ Fim. Duvidas sobre o conteudo do sistema: README.md e docs/IMPLANTACAO.md.
+===============================================================================

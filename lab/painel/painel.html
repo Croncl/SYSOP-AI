@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SYSOP-AI · Detector ao vivo</title>
+<style>
+:root{
+  --bg:#dde4ec; --panel:#edf1f6; --panel2:#ffffff; --line:#c2cedb; --txt:#15202d; --dim:#4c5d72; --faint:#7b8a9e;
+  --red:#f0145a; --orange:#ff6a00; --yellow:#e0a100; --green:#00b371; --cyan:#00a3d9; --violet:#7b3cff; --blue:#2f6bff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.mono{font-family:ui-monospace,"JetBrains Mono","Fira Code",Consolas,monospace}
+body{display:flex;flex-direction:column;min-height:100vh}
+
+/* topo */
+header{display:flex;align-items:center;gap:16px;padding:10px 18px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#e9eef4,#e1e8ef);flex-wrap:wrap}
+header h1{font-size:18px;margin:0;letter-spacing:.3px}
+header h1 b{color:var(--cyan)}
+header .sub{color:var(--dim);font-size:12.5px}
+.chips{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;color:var(--dim);background:var(--panel)}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--faint);display:inline-block}
+.chip.ok i{background:var(--green);box-shadow:0 0 8px var(--green)}
+.chip.bad i{background:var(--red);box-shadow:0 0 8px var(--red)}
+.chip.wait i{background:var(--yellow);animation:blink 1s infinite}
+.chip b{color:var(--txt);font-weight:600}
+@keyframes blink{50%{opacity:.3}}
+#simbar{display:none;background:repeating-linear-gradient(45deg,#ffe7a3,#ffe7a3 12px,#fff3cf 12px,#fff3cf 24px);color:#7a5600;text-align:center;font-weight:700;padding:4px;font-size:13px;letter-spacing:1px}
+#errbar{display:none;background:#ffe2e8;color:#a10f3c;padding:6px 18px;font-size:13px;border-bottom:1px solid #f4b0c0}
+
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding:8px 18px 2px}
+.st{position:relative;padding:5px 10px 5px 10px;background:var(--panel);border:1px solid var(--line);margin-right:12px;border-radius:8px;transition:all .25s}
+.st:not(:last-child)::after{content:"";position:absolute;right:-13px;top:50%;width:12px;height:2px;background:var(--line)}
+.st:not(:last-child)::before{content:"";position:absolute;right:-14px;top:calc(50% - 4px);border:5px solid transparent;border-left-color:var(--line);transform:translateX(5px)}
+.st .n{display:none;font-size:11px;color:var(--faint);font-weight:700;letter-spacing:.5px}
+.st .t{font-weight:650;font-size:12.5px;padding-right:44px}
+.st .d{font-size:10.5px;line-height:1.3;color:var(--dim);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st .who{position:absolute;top:5px;right:8px;font-size:9.5px;padding:0 5px;border-radius:6px;border:1px solid var(--line);color:var(--dim)}
+.st.code .who{color:var(--cyan);border-color:#93d5ec}
+.st.ai .who{color:var(--violet);border-color:#c8b2ff}
+.st.human .who{color:var(--yellow);border-color:#ebd28a}
+.st.hot{border-color:var(--c,var(--cyan));box-shadow:0 0 0 1px var(--c,var(--cyan)),0 0 22px -4px var(--c,var(--cyan));background:var(--panel2)}
+.st.hot .t{color:var(--c,var(--cyan))}
+.now{margin:6px 18px 10px;padding:8px 14px;border-radius:10px;background:linear-gradient(90deg,#d3e9f7,#edf1f6);border:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+.now .lbl{font-size:11px;font-weight:800;color:var(--cyan);letter-spacing:1px;padding-top:2px;white-space:nowrap}
+.now .txt{font-size:15px}
+.now .txt small{display:block;color:var(--dim);font-size:12.5px;margin-top:2px}
+
+/* grade */
+main{flex:1;display:grid;grid-template-columns:1.25fr .9fr 1.15fr;gap:12px;padding:0 18px 12px;min-height:0}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.col h2{margin:0;padding:10px 14px 4px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);display:flex;align-items:center;gap:8px}
+.col h2 .cnt{margin-left:auto;font-size:11px;color:var(--faint);text-transform:none;letter-spacing:0}
+.col .help{padding:0 14px 8px;color:var(--faint);font-size:12px;border-bottom:1px solid var(--line)}
+.scroll{scrollbar-color:#b3c1d1 transparent;scrollbar-width:thin;overflow-y:auto;flex:1;min-height:0;padding:8px}
+.scroll::-webkit-scrollbar{width:8px}.scroll::-webkit-scrollbar-thumb{background:#b3c1d1;border-radius:4px}
+.empty{color:var(--faint);text-align:center;padding:30px 10px;font-size:13px}
+
+/* feed */
+.ev{display:grid;grid-template-columns:62px 1fr;gap:4px 10px;padding:7px 9px;border-radius:8px;border-left:3px solid var(--k,var(--faint));margin-bottom:5px;background:#f8fafc;cursor:pointer;animation:in .35s ease-out}
+.ev:hover{background:#ffffff;box-shadow:0 1px 6px #8aa0b833}
+@keyframes in{from{transform:translateY(-6px);background:#cfeefc}}
+.ev .tm{color:var(--faint);font-size:12px;padding-top:2px}
+.ev .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.badge{font-size:10.5px;font-weight:800;letter-spacing:.6px;padding:2px 7px;border-radius:5px;background:color-mix(in srgb,var(--k) 18%,transparent);color:var(--k);white-space:nowrap}
+.ip{font-weight:600}
+.ip .role{font-weight:400;color:var(--faint);font-size:11.5px;margin-left:4px}
+.det{color:var(--dim);font-size:12.5px}
+.mean{grid-column:2;color:#2b3a4c;font-size:12.5px}
+.more{grid-column:2;display:none;margin-top:4px;font-size:12px;color:var(--dim);border-top:1px dashed var(--line);padding-top:6px}
+.ev.open .more{display:block}
+.raw{background:#e6ecf2;border:1px solid var(--line);border-radius:6px;padding:6px 8px;color:#33445a;word-break:break-all;margin:4px 0;font-size:11.5px}
+
+/* contadores */
+.ipc{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;transition:border-color .3s}
+.ipc.fired{border-color:#f59ab5;box-shadow:0 0 14px -4px var(--red)}
+.ipc .top{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.ipc .top .ip{font-size:15px}
+.bar{display:grid;grid-template-columns:118px 1fr 52px;gap:8px;align-items:center;margin:5px 0;font-size:12px;color:var(--dim)}
+.track{position:relative;height:12px;background:#d4dde7;border-radius:6px;overflow:hidden}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--c);box-shadow:0 0 10px var(--c);transition:width .4s ease}
+.thr{position:absolute;top:-2px;bottom:-2px;width:2px;background:#15202dcc;}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--txt)}
+.bar.fire .v{color:var(--red);font-weight:700}
+.rule{margin:8px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;color:var(--dim);font-size:12px}
+.rule b{color:var(--txt)}
+.rule ul{margin:4px 0 0;padding-left:18px}
+
+/* incidentes */
+.inc{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:#f8fafc;overflow:hidden;animation:in .4s ease-out}
+.inc.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 2px var(--red),0 0 40px var(--red)}100%{box-shadow:none}}
+.inc .ih{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--s) 10%,transparent)}
+.inc .ih .num{font-weight:800;color:var(--s)}
+.inc .ih .k{font-weight:700;white-space:nowrap}
+.inc .ih .role{display:none}
+.sev{white-space:nowrap;margin-left:auto;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:5px;background:var(--s);color:#fff;box-shadow:0 0 10px -2px var(--s);text-transform:uppercase}
+.inc .ib{padding:8px 12px;font-size:12.5px}
+.inc .ib .sum{color:#2b3a4c}
+.inc .ib .why{color:var(--dim);margin-top:4px}
+.steps{display:flex;gap:4px;margin:8px 0 2px;flex-wrap:wrap}
+.steps span{font-size:10.5px;padding:2px 7px;border-radius:5px;border:1px solid var(--line);color:var(--faint)}
+.steps span.done{color:var(--txt);border-color:#9edcc0;background:#def5ea}
+.steps span.cur{color:#fff;background:var(--cur,var(--cyan));box-shadow:0 0 10px -2px var(--cur,var(--cyan));border-color:transparent;font-weight:700}
+.steps span.bad{color:#fff;background:#d81b4c;border-color:transparent}
+.act{margin:6px 12px 10px;padding:8px 10px;border-radius:8px;border:1px solid #d6c6ff;background:#f4efff}
+.act .ah{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px}
+.act .ah .tool{font-weight:700;color:var(--violet)}
+.act .ah .conf{color:var(--dim)}
+.act .llm{margin-top:6px;font-size:12px;color:#46297f;border-left:2px solid #c8b2ff;padding-left:8px}
+.act .llm em{display:block;font-style:normal;font-size:10.5px;color:var(--faint);letter-spacing:.4px;text-transform:uppercase}
+.act .expl{margin-top:6px;font-size:12px;color:var(--dim)}
+.act .res{margin-top:4px;font-size:11.5px;color:var(--green)}
+
+/* auditoria */
+footer{margin:0 18px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;transition:max-height .25s}
+footer{max-height:44px;overflow:hidden}
+footer.open{max-height:240px}
+footer h2{margin:0;padding:12px 14px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);cursor:pointer;display:flex;align-items:center;gap:10px;user-select:none}
+footer h2:hover{color:var(--txt)}
+footer h2 .arrow{display:inline-block;transition:transform .2s;font-size:11px}
+footer.open h2 .arrow{transform:rotate(90deg)}
+footer h2 small{text-transform:none;letter-spacing:0;color:var(--faint);font-weight:400}
+footer h2 .last{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:400;font-size:12px;color:var(--dim);max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+footer h2 .n{background:#d4dde7;color:var(--dim);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700}
+.aud.key{background:#fff5d6}
+.aud.alarm{background:#ffe2e8}
+.aud.key .ex,.aud.alarm .ex{color:var(--txt)}
+.aud{display:grid;grid-template-columns:70px 90px 190px 1fr;gap:10px;padding:4px 14px;font-size:12.5px;border-bottom:1px solid #dde4ec}
+.aud .who{font-weight:700}
+.aud .ev2{color:var(--txt)}
+.aud .ex{color:var(--dim)}
+
+.btn{font:inherit;font-size:12.5px;font-weight:700;border:1px solid transparent;border-radius:8px;padding:5px 12px;cursor:pointer;color:#fff;background:var(--b,var(--violet));box-shadow:0 0 12px -3px var(--b,var(--violet));transition:transform .1s,filter .15s}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.btn.ghost{background:transparent;color:var(--violet);border-color:#c8b2ff;box-shadow:none;text-transform:none;letter-spacing:0}
+.apr{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.apr .warn{font-size:11.5px;color:var(--red)}
+#job{display:none;position:fixed;right:18px;bottom:18px;width:460px;max-height:55vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 40px #4c5d7255;padding:12px 14px;z-index:9;font-size:12.5px}
+#job h3{margin:0 0 6px;font-size:13px;display:flex;gap:8px;align-items:center}
+#job h3 .x{margin-left:auto;cursor:pointer;color:var(--faint);font-weight:400}
+#job .stp{margin:4px 0;color:var(--dim)}
+#job .stp.cur::before{content:"⏳ "}#job .stp.ok::before{content:"✔ ";color:var(--green)}#job .stp.bad::before{content:"✖ ";color:var(--red)}
+#job pre{background:#e6ecf2;border-radius:6px;padding:6px 8px;white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto;margin:4px 0;font-size:11px}
+
+.rc{border:1px solid var(--line);border-radius:12px;background:#f8fafc;margin-bottom:9px;padding:9px 12px;transition:all .3s}
+.rc .rh{display:flex;align-items:center;gap:8px}
+.rc .rh b{font-size:14px}
+.rc .pill{margin-left:auto;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;letter-spacing:.4px;white-space:nowrap}
+.rc.calm .pill{background:#dfe6ee;color:var(--dim)}
+.rc.warm{border-color:color-mix(in srgb,var(--c) 45%,white)}
+.rc.warm .pill{background:color-mix(in srgb,var(--c) 18%,white);color:var(--c)}
+.rc.fire{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 20px -6px var(--c);background:#fff}
+.rc.fire .pill{background:var(--c);color:#fff;animation:blink 1.2s infinite}
+.rc .rq{font-size:12px;color:var(--dim);margin:3px 0 4px}
+.rc .rq i{font-style:normal;color:var(--txt);font-weight:600}
+.rc .none{font-size:12px;color:var(--faint);padding:2px 0}
+.rc .bar{grid-template-columns:150px 1fr 54px}
+.rc .res2{font-size:12px;margin-top:3px;color:var(--c);font-weight:600}
+@media (max-width:1200px){main{grid-template-columns:1fr}.pipe{grid-template-columns:repeat(4,1fr);row-gap:10px}.col{min-height:360px}}
+</style>
+</head>
+<body>
+<div id="simbar">SIMULAÇÃO · dados de ensaio, não vêm da placa</div>
+<header>
+  <h1><b>SYSOP-AI</b> · detector ao vivo</h1>
+  <span class="sub" id="hostinfo">Orange Pi 4 Pro · via SSH</span>
+  <div class="chips">
+    <span class="chip wait" id="c-ssh"><i></i>SSH <b id="c-ssh-t">conectando…</b></span>
+    <span class="chip" id="c-col"><i></i>Coletor <b id="c-col-t">?</b></span>
+    <span class="chip" id="c-llm"><i></i>LLM local <b id="c-llm-t">?</b></span>
+    <span class="chip"><i style="background:var(--blue)"></i>Eventos/10 min <b id="c-evt">–</b></span>
+    <span class="chip"><b id="clock" class="mono">--:--:--</b></span>
+  </div>
+</header>
+<div id="errbar"></div>
+
+<section class="pipe" id="pipe">
+  <div class="st code" data-i="0"><span class="who">sistema</span><div class="n">1</div><div class="t">Requisição chega</div><div class="d">sshd / UFW gravam no journal</div></div>
+  <div class="st code" data-i="1"><span class="who">código</span><div class="n">2</div><div class="t">Coletor</div><div class="d">grava cada linha no SQLite</div></div>
+  <div class="st code" data-i="2"><span class="who">código</span><div class="n">3</div><div class="t">Regras + SQL</div><div class="d">conta por IP em 10 min</div></div>
+  <div class="st code" data-i="3"><span class="who">código</span><div class="n">4</div><div class="t">Incidente</div><div class="d">limiar atingido → abre</div></div>
+  <div class="st ai" data-i="4"><span class="who">IA</span><div class="n">5</div><div class="t">LLM propõe</div><div class="d">sugere 1 ação; código valida</div></div>
+  <div class="st human" data-i="5"><span class="who">humano</span><div class="n">6</div><div class="t">Aprovação</div><div class="d">admin aprova pela CLI</div></div>
+  <div class="st code" data-i="6"><span class="who">código</span><div class="n">7</div><div class="t">Executa + verifica</div><div class="d">fail2ban bane e confere</div></div>
+</section>
+<div class="now"><span class="lbl">AGORA</span><div class="txt" id="now">Aguardando a conexão com a placa…<small>Assim que um ataque for disparado, cada etapa acima acende e esta linha explica o que está acontecendo.</small></div></div>
+
+<main>
+  <div class="col">
+    <h2>Requisições recebidas <span class="cnt" id="feedcnt">0</span></h2>
+    <div class="help">Linhas reais do journal da placa (SSH e firewall). Clique numa linha para ver o texto original e a explicação completa.</div>
+    <div class="scroll" id="feed"><div class="empty">Nenhuma requisição ainda.<br>Dispare um ataque no Terminal 1.</div></div>
+  </div>
+  <div class="col">
+    <h2>Regras de detecção <span class="cnt">últimos 10 min</span></h2>
+    <div class="help">As 3 regras do CÓDIGO (sem IA). Cada barra é um IP; quando ela passa da linha do limiar, a regra <b>dispara</b> e abre um incidente.</div>
+    <div class="scroll" id="counters"></div>
+  </div>
+  <div class="col">
+    <h2>Incidentes e respostas <span class="cnt" id="inccnt">0</span><button class="btn ghost" id="runagent" title="Executa cli.py run-once na placa: o LLM analisa os incidentes abertos e propõe uma ação para cada">▶ Rodar agente (LLM)</button></h2>
+    <div class="help">O incidente é aberto pelo código. A IA só <b>propõe</b> uma ação, e nada é executado sem aprovação humana.</div>
+    <div class="scroll" id="incs"><div class="empty">Nenhum incidente ainda.</div></div>
+  </div>
+</main>
+
+<footer id="footer">
+  <h2 id="audtoggle"><span class="arrow">▶</span>Trilha de auditoria <span class="n" id="audn">0</span>
+    <small>registro que o banco não deixa apagar</small>
+    <span class="last" id="audlast">clique para abrir</span></h2>
+  <div class="scroll" id="audit" style="padding:2px 0"></div>
+</footer>
+<div id="job"><h3><span id="job-t">comando</span><span class="x" id="job-x">fechar ✕</span></h3><div id="job-b"></div></div>
+
+<script>
+"use strict";
+const TOKEN="__TOKEN__";
+// ---------- textos explicativos ----------
+const LOG = {
+  ssh_invalid_user:{lbl:"ATAQUE SSH",c:"--red",stage:2,
+    s:u=>`Tentativa de login com o usuário "${u||"?"}", que NÃO existe na placa.`,
+    l:"Robôs de força bruta testam listas de nomes comuns (admin, root, test, oracle…). Um usuário inexistente é sinal forte de ataque: ninguém legítimo erra o próprio usuário dezenas de vezes. Cada linha conta 1 para a regra de força bruta."},
+  ssh_fail:{lbl:"SENHA ERRADA",c:"--red",stage:2,
+    s:u=>`Senha incorreta para "${u||"?"}".`,
+    l:"Falha de autenticação. Isolada é normal (alguém digitou errado). Muitas do mesmo IP em 10 min = força bruta. Cada linha conta 1 para a regra."},
+  ufw_block:{lbl:"VARREDURA",c:"--orange",stage:2,
+    s:(u,p,pr)=>`Firewall bloqueou um pacote ${pr||""} para a porta ${p||"?"}.`,
+    l:"O UFW descartou uma conexão para uma porta fechada. Um IP que bate em muitas portas DIFERENTES em pouco tempo está mapeando a máquina (nmap) para achar serviços vulneráveis. O código conta portas distintas, não pacotes."},
+  ssh_probe:{lbl:"SONDAGEM DE VERSÃO",c:"--cyan",stage:2,
+    s:()=>"Alguém conectou só para ler a VERSÃO do SSH e saiu sem tentar login (reconhecimento).",
+    l:"Rastro de reconhecimento: ferramentas como nmap -sV, ssh-keyscan ou banner grabbing conectam só para ler a versão do servidor. Também pode ser um health check, por isso só vira incidente quando se repete (≥ 5) ou agrava outro incidente do mesmo IP."},
+  ssh_ok:{lbl:"LOGIN OK",c:"--green",stage:1,
+    s:u=>`Login autenticado com sucesso${u?` (${u})`:""}.`,
+    l:"Acesso legítimo, normalmente. Mas se o MESMO IP teve muitas falhas antes, o código abre 'atividade pós-login' (pode ser uma senha descoberta)."},
+  session_open:{lbl:"SESSÃO",c:"--faint",stage:1,s:()=>"Sessão aberta.",l:"Uma sessão SSH começou (após login bem-sucedido)."},
+  session_close:{lbl:"LOGOUT",c:"--faint",stage:1,s:()=>"Sessão encerrada.",l:"Uma sessão SSH terminou."},
+};
+const KIND = {
+  ssh_bruteforce:{n:"Força bruta SSH",w:"Muitas tentativas de login falhas do mesmo IP. Objetivo: adivinhar usuário e senha."},
+  port_scan:{n:"Varredura de portas",w:"O IP testou muitas portas para descobrir quais serviços a placa expõe. Costuma preceder um ataque."},
+  service_probe:{n:"Sondagem de versão",w:"Conexões repetidas que só leem a identificação do serviço (versão), sem tentar login. É reconhecimento."},
+  post_login_activity:{n:"Atividade pós-login",w:"Login bem-sucedido logo após várias falhas do mesmo IP. Pode ser uma senha descoberta, por isso é grave."},
+};
+const INC_ST = ["open","analyzed","pending_approval","mitigated"];
+const INC_ST_PT = {open:"aberto",analyzed:"analisado",pending_approval:"aguarda humano",mitigated:"mitigado",failed:"falhou",closed:"fechado"};
+const INC_ST_EX = {
+  open:"Aberto pelo código. Ainda não passou pelo agente (LLM).",
+  analyzed:"O agente analisou. A proposta foi só notificar, ou ainda não há ação.",
+  pending_approval:"O LLM propôs uma ação e o código a validou. Agora ela espera um HUMANO aprovar.",
+  mitigated:"A ação aprovada foi executada e verificada. Ameaça contida.",
+  failed:"A resposta falhou. Ver a trilha de auditoria.",
+  closed:"Encerrado pelo administrador (continua no banco como evidência).",
+};
+const ACT_ST = ["pending","approved","executed","verified"];
+const ACT_ST_PT = {proposed:"proposta",pending:"aguarda aprovação",approved:"aprovada",rejected:"rejeitada",executed:"executada",verified:"verificada",failed:"falhou"};
+const ACT_ST_EX = {
+  proposed:"O LLM sugeriu esta ação. O código está validando (rede protegida? IP na evidência? ≥ 10 eventos? confiança ≥ 0,80?).",
+  pending:"Validada pelo código e PARADA. Só executa depois que um humano rodar: cli.py approve <id>. Um agente comprometido não consegue se autoaprovar, porque a aprovação fica num banco que o serviço só lê.",
+  approved:"Um humano aprovou (registrado no approvals.db). Na próxima rodada, o agente executa.",
+  rejected:"Rejeitada: nada é executado.",
+  executed:"O fail2ban aplicou a ação. Falta a verificação (Reflect).",
+  verified:"Verificado: o agente conferiu que o bloqueio está mesmo ativo no fail2ban.",
+  failed:"A execução ou a verificação falhou. A falha é fechada: nada mais é feito automaticamente.",
+};
+const TOOL = {ban_ip_fail2ban:"banir o IP no fail2ban", notify:"só notificar o administrador", notify_only:"só notificar o administrador"};
+const AUD = {
+  incident_opened:"Coletor abriu um incidente: um limiar foi atingido.",
+  incident_updated:"Mesmo ataque continua: os eventos novos foram somados ao incidente aberto.",
+  incident_aggravated:"Agravado: o mesmo IP também fez reconhecimento (sondagem/varredura).",
+  plan_decision:"O LLM decidiu uma ação. O código checa a decisão antes de aceitar.",
+  action_proposed:"Ação registrada na fila. Espera aprovação humana.",
+  action_executed:"Ação aprovada executada pelo agente.",
+  execution_refused_no_approval:"BLOQUEADO: tentou executar sem aprovação humana válida.",
+  incident_skipped_protected:"Ignorado: o IP pertence a uma rede protegida (LAN, roteador, loopback). Nunca é banido.",
+};
+const SEVC = {low:"--green",medium:"--yellow",high:"--orange",critical:"--red"};
+const SEVPT = {low:"baixa",medium:"média",high:"alta",critical:"crítica"};
+
+// ---------- utilidades (todo texto vindo da placa entra via textContent: o log é controlado pelo atacante) ----------
+const $ = id => document.getElementById(id);
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=String(text); return e; }
+const hhmmss = t => new Date((t>1e12?t:t*1000)).toLocaleTimeString("pt-BR",{hour12:false});
+function role(ip){
+  if(!ip) return "";
+  if(ip.startsWith("10.99.0.")) return "atacante do laboratório";
+  if(ip.startsWith("100.")) return "Tailscale";
+  if(ip.startsWith("192.168.")||ip.startsWith("10.10.0.")) return "rede local";
+  if(ip.startsWith("127.")) return "a própria placa";
+  return "externo";
+}
+function ipNode(ip){ const s=el("span","ip mono",ip||"–"); const r=role(ip); if(r) s.appendChild(el("span","role",r)); return s; }
+function clearEmpty(box){ const e=box.querySelector(".empty"); if(e) e.remove(); }
+setInterval(()=>$("clock").textContent=new Date().toLocaleTimeString("pt-BR",{hour12:false}),1000);
+
+// ---------- pipeline ----------
+const stages=[...document.querySelectorAll(".st")], timers={};
+function pulse(i, color, ms=2500){
+  const s=stages[i]; if(!s) return;
+  s.style.setProperty("--c",`var(${color||"--cyan"})`); s.classList.add("hot");
+  clearTimeout(timers[i]); timers[i]=setTimeout(()=>s.classList.remove("hot"), ms);
+}
+let nowLock=0;
+function now(main, small, prio=1){
+  if(prio < nowLock && Date.now()-nowAt < 6000) return;
+  nowLock=prio; nowAt=Date.now();
+  const t=$("now"); t.textContent=main; if(small) t.appendChild(el("small",null,small));
+}
+let nowAt=0;
+
+// ---------- feed ----------
+let feedN=0;
+function onLog(m){
+  const d=LOG[m.kind]||LOG.ssh_probe, box=$("feed"); clearEmpty(box);
+  const ev=el("div","ev"); ev.style.setProperty("--k",`var(${d.c})`);
+  ev.appendChild(el("div","tm mono",hhmmss(m.ts)));
+  const hd=el("div","hd"); hd.appendChild(el("span","badge",d.lbl)); hd.appendChild(ipNode(m.ip));
+  if(m.user) hd.appendChild(el("span","det mono","usuário: "+m.user));
+  if(m.dpt) hd.appendChild(el("span","det mono","porta "+m.dpt));
+  ev.appendChild(hd);
+  ev.appendChild(el("div","mean",d.s(m.user,m.dpt,m.proto)));
+  const more=el("div","more"); more.appendChild(el("div",null,"Linha original do journal:"));
+  more.appendChild(el("div","raw mono",m.raw)); more.appendChild(el("div",null,d.l)); ev.appendChild(more);
+  ev.onclick=()=>ev.classList.toggle("open");
+  box.prepend(ev); feedN++; $("feedcnt").textContent=feedN+" nesta sessão";
+  while(box.children.length>250) box.lastChild.remove();
+  pulse(0,d.c==="--faint"?"--green":d.c,1200); setTimeout(()=>pulse(1,"--cyan",1200),250);
+  if(d.stage===2) setTimeout(()=>pulse(2,d.c,1500),500);
+  if(m.kind!=="session_open"&&m.kind!=="session_close")
+    now(`${d.lbl}: ${d.s(m.user,m.dpt,m.proto)}`, `De ${m.ip||"?"} (${role(m.ip)||"origem desconhecida"}). O coletor gravou a linha e o código atualizou a contagem desse IP.`,1);
+}
+
+// ---------- regras de detecção ----------
+const RULES=[
+  {k:"brute",kind:"ssh_bruteforce",c:"--red",t:"Força bruta SSH",lim:10,
+   q:"Conta <i>tentativas de login que falharam</i> (senha errada ou usuário inexistente) vindas do mesmo IP.",u:"falhas"},
+  {k:"ports",kind:"port_scan",c:"--orange",t:"Varredura de portas",lim:10,
+   q:"Conta quantas <i>portas diferentes</i> o mesmo IP tentou acessar e o firewall bloqueou.",u:"portas"},
+  {k:"probe",kind:"service_probe",c:"--cyan",t:"Sondagem de versão",lim:5,
+   q:"Conta conexões que só <i>leem a versão do SSH</i> e fecham sem tentar login (reconhecimento).",u:"sondagens"},
+];
+let lastCnt={};
+function incFor(kind, ip){
+  let best=null; for(const c of Object.values(incs)){ const d=c.data; if(d&&d.kind===kind&&d.src_ip===ip&&(!best||d.id>best.id)) best=d; } return best;
+}
+function renderRules(){
+  const box=$("counters"); box.innerHTML="";
+  for(const R of RULES){
+    const ips=Object.entries(lastCnt).map(([ip,v])=>[ip,v[R.k]||0]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+    const top=ips.length?ips[0][1]:0, st=top>=R.lim?"fire":top>0?"warm":"calm";
+    const card=el("div","rc "+st); card.style.setProperty("--c",`var(${R.c})`);
+    const h=el("div","rh"); h.appendChild(el("b",null,R.t));
+    h.appendChild(el("span","pill",st==="fire"?"⚡ DISPAROU":st==="warm"?"observando":"calma"));
+    card.appendChild(h);
+    const q=el("div","rq"); q.innerHTML=R.q+` Dispara com <i>${R.lim} ou mais</i>.`; card.appendChild(q);
+    if(!ips.length) card.appendChild(el("div","none","Nenhum IP fazendo isso agora."));
+    for(const [ip,n] of ips.slice(0,4)){
+      const max=Math.max(R.lim*1.5,n), row=el("div","bar"+(n>=R.lim?" fire":""));
+      row.appendChild(ipNode(ip));
+      const tr=el("div","track"), f=el("div","fill"); f.style.setProperty("--c",`var(${R.c})`); f.style.width=(100*n/max)+"%";
+      const t=el("div","thr"); t.style.left=(100*R.lim/max)+"%"; t.title="limiar "+R.lim;
+      tr.append(f,t); row.appendChild(tr); row.appendChild(el("span","v mono",`${n}/${R.lim}`)); card.appendChild(row);
+      if(n>=R.lim){
+        const inc=incFor(R.kind, ip);
+        card.appendChild(el("div","res2", inc?`→ ${ip} passou do limiar: incidente #${inc.id} aberto (${INC_ST_PT[inc.status]||inc.status})`
+                                              :`→ ${ip} passou do limiar: incidente sendo aberto…`));
+      } else {
+        card.appendChild(el("div","rq",`${ip}: faltam ${R.lim-n} ${R.u} para disparar.`));
+      }
+    }
+    box.appendChild(card);
+  }
+}
+function onCounters(m){ lastCnt=m.ips||{}; renderRules(); }
+renderRules();
+
+// ---------- incidentes e ações ----------
+const incs={}, acts={};
+function steps(list, cur, pt, bad){
+  const s=el("div","steps"); const idx=list.indexOf(cur);
+  list.forEach((st,i)=>{ const x=el("span",null,pt[st]); if(bad) x.className=i===0?"bad":""; else if(i<idx) x.className="done"; else if(i===idx) x.className="cur"; s.appendChild(x); });
+  if(bad){ s.innerHTML=""; s.appendChild(Object.assign(el("span","bad",pt[cur]||cur))); }
+  return s;
+}
+function incCard(id){
+  if(incs[id]) return incs[id];
+  const box=$("incs"); clearEmpty(box);
+  const card=el("div","inc"); card.dataset.id=id;
+  card.ih=el("div","ih"); card.ib=el("div","ib"); card.acts=el("div");
+  card.append(card.ih,card.ib,card.acts); box.prepend(card); incs[id]=card;
+  $("inccnt").textContent=Object.keys(incs).length;
+  return card;
+}
+function onIncident(m, fromBacklog){
+  const isNew=!incs[m.id], card=incCard(m.id), prev=card.data; card.data=m;
+  const k=KIND[m.kind]||{n:m.kind,w:""}, sc=SEVC[m.severity]||"--yellow";
+  card.style.setProperty("--s",`var(${sc})`);
+  card.ih.innerHTML="";
+  card.ih.append(el("span","num mono","#"+m.id), el("span","k",k.n), ipNode(m.src_ip), el("span","sev","sev. "+(SEVPT[m.severity]||m.severity)));
+  card.ib.innerHTML="";
+  card.ib.appendChild(el("div","sum",`${m.n_events} eventos · aberto às ${hhmmss(m.opened_at)}${m.summary?" · "+m.summary:""}`));
+  card.ib.appendChild(el("div","why",k.w));
+  const st=m.status, bad=(st==="failed"||st==="closed");
+  const sp=steps(INC_ST, st, INC_ST_PT, bad); sp.style.setProperty("--cur",`var(${st==="mitigated"?"--green":st==="pending_approval"?"--yellow":"--cyan"})`);
+  card.ib.appendChild(sp); card.ib.appendChild(el("div","why",INC_ST_EX[st]||""));
+  renderRules();
+  if(fromBacklog) return;
+  $("incs").prepend(card);
+  if(isNew){
+    card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
+    pulse(2,"--red"); setTimeout(()=>pulse(3,"--red",4000),300);
+    now(`DETECTADO: incidente #${m.id}, ${k.n} vindo de ${m.src_ip||"?"} (${m.n_events} eventos)`,
+        "Quem detectou foi o CÓDIGO (regra + contagem SQL), não a IA. O próximo passo é o agente pedir ao LLM uma proposta de resposta.",3);
+  } else if(prev && prev.status!==st){
+    if(st==="pending_approval") pulse(4,"--violet",4000);
+    if(st==="mitigated"){ pulse(6,"--green",5000); now(`Incidente #${m.id} MITIGADO`, INC_ST_EX.mitigated,3); }
+  } else if(prev && prev.n_events!==m.n_events){
+    pulse(3,"--orange",1500);
+    now(`Incidente #${m.id} continua: agora são ${m.n_events} eventos`, "Mesmo IP, mesmo ataque: o código SOMA ao incidente aberto em vez de abrir outro (cada incidente novo custaria uma chamada de LLM).",2);
+  }
+}
+function parseArgs(s){ try{ return JSON.parse(s)||{}; }catch(e){ return {}; } }
+function onAction(m, fromBacklog){
+  const card=incCard(m.incident_id); if(!card.data) card.ih.textContent="Incidente #"+m.incident_id;
+  let a=acts[m.id]; const prev=a&&a.data;
+  if(!a){ a=el("div","act"); acts[m.id]=a; card.acts.appendChild(a); }
+  a.data=m; a.innerHTML="";
+  const args=parseArgs(m.args_json), ah=el("div","ah");
+  ah.append(el("span","mono","ação #"+m.id), el("span","tool mono",m.tool), el("span",null,"→ "+(TOOL[m.tool]||m.tool)));
+  if(args.ip) ah.appendChild(ipNode(args.ip));
+  if(m.confidence!=null) ah.appendChild(el("span","conf","confiança "+Number(m.confidence).toFixed(2)));
+  a.appendChild(ah);
+  const bad=["rejected","failed"].includes(m.status);
+  const st=m.status==="proposed"?"pending":m.status;
+  const sp=steps(ACT_ST, st, ACT_ST_PT, bad); sp.style.setProperty("--cur",`var(${st==="verified"?"--green":st==="pending"?"--yellow":"--violet"})`);
+  a.appendChild(sp);
+  a.appendChild(el("div","expl",ACT_ST_EX[m.status]||""));
+  if(m.approved_by) a.appendChild(el("div","expl","Aprovado por: "+m.approved_by+(m.approved_at?" às "+hhmmss(m.approved_at):"")));
+  if(m.reason){ const l=el("div","llm"); l.appendChild(el("em",null,"Justificativa do LLM (texto não confiável, apenas exibido)")); l.appendChild(document.createTextNode(m.reason)); a.appendChild(l); }
+  if(m.result) a.appendChild(el("div","res mono","resultado: "+m.result));
+  if(m.status==="pending"||m.status==="proposed"){
+    const box=el("div","apr"), b=el("button","btn","✔ Aprovar ação #"+m.id); b.style.setProperty("--b","var(--green)");
+    const lab=args.ip && args.ip.startsWith("10.99.0.");
+    if(!lab) box.appendChild(el("span","warn","⚠ IP fora do laboratório: só aprove IPs 10.99.0.x"));
+    b.onclick=()=>approve(m, args.ip, lab);
+    box.prepend(b); a.appendChild(box);
+  }
+  if(fromBacklog || (prev && prev.status===m.status)) return;
+  $("incs").prepend(card);
+  const ip=args.ip||"?";
+  if(m.status==="proposed"||m.status==="pending"){
+    pulse(4,"--violet",5000); setTimeout(()=>pulse(5,"--yellow",60000),600);
+    now(`O LLM PROPÔS: ${TOOL[m.tool]||m.tool} ${ip} (confiança ${m.confidence})`,
+        `Proposta validada pelo código e PARADA, aguardando um humano. Para aprovar: cli.py approve ${m.id}. A IA não executa nada sozinha.`,4);
+  } else if(m.status==="approved"){
+    pulse(5,"--yellow",4000);
+    now(`HUMANO APROVOU a ação #${m.id}`, ACT_ST_EX.approved,4);
+  } else if(m.status==="executed"){
+    pulse(6,"--orange",4000);
+    now(`EXECUTADO: fail2ban aplicou ${m.tool} em ${ip}`, ACT_ST_EX.executed,4);
+  } else if(m.status==="verified"){
+    pulse(6,"--green",6000); stages[5].classList.remove("hot");
+    now(`VERIFICADO: ${ip} está bloqueado de verdade`, ACT_ST_EX.verified,5);
+  } else if(bad){
+    now(`Ação #${m.id}: ${ACT_ST_PT[m.status]}`, ACT_ST_EX[m.status],4);
+  }
+}
+
+// ---------- auditoria ----------
+const KEY_EV=["incident_opened","action_proposed","action_executed"];
+const ALARM_EV=["execution_refused_no_approval","incident_skipped_protected"];
+let audN=0;
+$("audtoggle").onclick=()=>$("footer").classList.toggle("open");
+function onAudit(m){
+  const box=$("audit"), r=el("div","aud");
+  if(ALARM_EV.includes(m.event)) r.className="aud alarm";
+  else if(KEY_EV.includes(m.event)) r.className="aud key";
+  audN++; $("audn").textContent=audN;
+  $("audlast").textContent="último: "+(AUD[m.event]||m.event);
+  if(ALARM_EV.includes(m.event)) $("footer").classList.add("open");
+  const who=m.actor==="agent"?["agente","--violet"]:m.actor==="collector"?["coletor","--cyan"]:[m.actor,"--yellow"];
+  const w=el("span","who",who[0]); w.style.color=`var(${who[1]})`;
+  let det=""; try{ const d=JSON.parse(m.detail); det=Object.entries(d).map(([k,v])=>`${k}=${typeof v==="object"?JSON.stringify(v):v}`).join(" "); }catch(e){ det=m.detail||""; }
+  r.append(el("span","mono",hhmmss(m.ts)), w, el("span","ev2 mono",m.event), el("span","ex",(AUD[m.event]||"")+(det?"  ["+det.slice(0,160)+"]":"")));
+  box.prepend(r); while(box.children.length>150) box.lastChild.remove();
+  if(m.event==="execution_refused_no_approval") now("BLOQUEADO pelo código: execução sem aprovação humana", AUD[m.event],5);
+  if(m.event==="incident_skipped_protected") now("Rede protegida: o código se recusa a banir", AUD[m.event],4);
+}
+
+// ---------- status ----------
+function chip(id, cls, txt){ const c=$(id); c.className="chip "+cls; $(id+"-t").textContent=txt; }
+function onLink(m){
+  const eb=$("errbar");
+  if(m.state==="up"){ chip("c-ssh","ok","conectado"); eb.style.display="none"; if(!feedN) now("Conectado à placa. Aguardando ataques…","Dispare um ataque no Terminal 1 (menu: 1 força bruta, 2 varredura, 5 sondagem, 9 cadeia do ban).",0); }
+  else if(m.state==="connecting"){ chip("c-ssh","wait","conectando…"); }
+  else { chip("c-ssh","bad","desconectado"); eb.style.display="block"; eb.textContent="Conexão SSH caiu: "+(m.msg||"")+". Tentando reconectar…"; }
+}
+function onHealth(m){
+  chip("c-col", m.collector==="active"?"ok":"bad", m.collector);
+  chip("c-llm", m.llm?"ok":"bad", m.llm?"online":"offline");
+  if(m.events_10min!=null) $("c-evt").textContent=m.events_10min;
+}
+
+// ---------- comandos ----------
+async function post(path, body){
+  try{
+    const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-Token":TOKEN},body:JSON.stringify(body||{})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok) alert(j.msg||("Falhou: HTTP "+r.status));
+  }catch(e){ alert("Painel offline: "+e); }
+}
+function approve(m, ip, lab){
+  const msg=`Você é o administrador humano.\n\nAprovar a ação #${m.id}: ${m.tool} ${ip||""}\n(incidente #${m.incident_id}, confiança ${m.confidence})\n\n`+
+    (lab?"":"⚠ ATENÇÃO: este IP NÃO é do laboratório (10.99.0.x)!\n\n")+
+    "Isso roda na placa: cli.py approve "+m.id+" --yes e, em seguida, o agente executa e verifica (run-once).";
+  if(confirm(msg)) post("/api/approve",{id:m.id});
+}
+$("runagent").onclick=()=>{ if(confirm("Rodar o agente agora?\n\nO LLM analisa os incidentes abertos e propõe UMA ação para cada um (~50 s por incidente, até 5). Nada é executado sem aprovação.")) post("/api/run-agent"); };
+$("job-x").onclick=()=>$("job").style.display="none";
+function onJob(m){
+  const J=$("job"), B=$("job-b");
+  if(m.state==="start"){ J.style.display="block"; B.innerHTML=""; $("job-t").textContent="▶ "+m.name; $("runagent").disabled=true; document.querySelectorAll(".apr .btn").forEach(b=>b.disabled=true); return; }
+  const cur=B.querySelector(".stp.cur");
+  if(m.state==="step"){ if(cur) cur.className="stp ok"; B.appendChild(el("div","stp cur",m.text)); pulse(m.text.includes("Aprov")?5:4, m.text.includes("Aprov")?"--yellow":"--violet", 8000); now(m.text,"Comando disparado pelo painel, executado na placa via SSH.",4); return; }
+  if(m.state==="out"){ if(m.text) B.appendChild(el("pre","mono",m.text)); if(cur) cur.className="stp "+(m.rc===0?"ok":"bad"); return; }
+  if(m.state==="done"||m.state==="fail"){
+    if(cur) cur.className="stp "+(m.state==="done"?"ok":"bad");
+    if(m.text) B.appendChild(el("pre","mono",m.text));
+    B.appendChild(el("div","stp "+(m.state==="done"?"ok":"bad"), m.state==="done"?"Concluído.":"Falhou: veja a saída acima."));
+    $("runagent").disabled=false; document.querySelectorAll(".apr .btn").forEach(b=>b.disabled=false);
+  }
+}
+
+// ---------- conexão com o servidor local ----------
+let backlog=true;
+function connect(){
+  const es=new EventSource("/events");
+  backlog=true; setTimeout(()=>backlog=false,1500);
+  es.onmessage=e=>{
+    let m; try{ m=JSON.parse(e.data); }catch(_){ return; }
+    switch(m.t){
+      case "hello": $("hostinfo").textContent=`${m.host} · via SSH · banco ${m.db}`; if(m.sim) $("simbar").style.display="block"; break;
+      case "link": onLink(m); break;
+      case "health": onHealth(m); break;
+      case "log": onLog(m); break;
+      case "counters": onCounters(m); break;
+      case "incident": onIncident(m, backlog); break;
+      case "action": onAction(m, backlog); break;
+      case "audit": onAudit(m); break;
+      case "job": if(!backlog) onJob(m); break;
+      case "warn": $("errbar").style.display="block"; $("errbar").textContent="Aviso da placa: "+m.msg; break;
+    }
+  };
+  es.onerror=()=>{ chip("c-ssh","bad","painel offline"); };
+}
+connect();
+</script>
+</body>
+</html>
